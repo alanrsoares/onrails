@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 import { ResultAsync } from "../src/async.js";
 import { errAsync, fromPromise, fromSafePromise, okAsync, tryAsync } from "../src/async-lift.js";
 import { err, ok } from "../src/result.js";
+import type { Result } from "../src/types.js";
 
 describe("ResultAsync: construction", () => {
   it("fromPromise maps rejection", async () => {
@@ -280,5 +281,21 @@ describe("ResultAsync: memoization / single execution", () => {
     expect(res1).toEqual(ok(2));
     expect(res2).toEqual(ok(2));
     expect(callCount).toBe(1);
+  });
+});
+
+describe("ResultAsync: sync-throwing factory", () => {
+  it("rejects instead of throwing from resolve, and memoizes the rejection", async () => {
+    let calls = 0;
+    const boom = new Error("boom");
+    const ra = ResultAsync.defer((): Promise<Result<number, never>> => {
+      calls += 1;
+      throw boom;
+    });
+    const child = ra.map((n) => n + 1);
+
+    await expect(child.resolve()).rejects.toBe(boom);
+    await expect(ra.resolve()).rejects.toBe(boom);
+    expect(calls).toBe(1);
   });
 });

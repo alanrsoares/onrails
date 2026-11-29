@@ -74,7 +74,7 @@ export class ResultAsync<T, E> {
    * ```
    */
   static fromResult<T, E>(result: Result<T, E>): ResultAsync<T, E> {
-    return new ResultAsync(async () => result);
+    return new ResultAsync(() => Promise.resolve(result));
   }
 
   /**
@@ -96,13 +96,12 @@ export class ResultAsync<T, E> {
     promise: PromiseLike<T>,
     onReject: (error: unknown) => E,
   ): ResultAsync<T, E> {
-    return new ResultAsync(async () => {
-      try {
-        return mkOk(await promise);
-      } catch (error) {
-        return mkErr(onReject(error));
-      }
-    });
+    return new ResultAsync(() =>
+      Promise.resolve(promise).then(
+        (value) => mkOk<T, E>(value),
+        (error: unknown) => mkErr<T, E>(onReject(error)),
+      ),
+    );
   }
 
   /**
@@ -115,7 +114,7 @@ export class ResultAsync<T, E> {
    * ```
    */
   static fromSafePromise<T, E = never>(promise: PromiseLike<T>): ResultAsync<T, E> {
-    return new ResultAsync(async () => mkOk(await promise));
+    return new ResultAsync(() => Promise.resolve(promise).then((value) => mkOk<T, E>(value)));
   }
 
   /**
@@ -146,7 +145,7 @@ export class ResultAsync<T, E> {
   static ok<const T>(value: T): ResultAsync<T, never>;
   static ok<T, E>(value: T): ResultAsync<T, E>;
   static ok<T, E = never>(value: T): ResultAsync<T, E> {
-    return new ResultAsync(async () => mkOk(value));
+    return new ResultAsync(() => Promise.resolve(mkOk<T, E>(value)));
   }
 
   /**
@@ -172,7 +171,7 @@ export class ResultAsync<T, E> {
   static err<const E>(error: E): ResultAsync<never, E>;
   static err<T, E>(error: E): ResultAsync<T, E>;
   static err<T = never, E = unknown>(error: E): ResultAsync<T, E> {
-    return new ResultAsync(async () => mkErr(error));
+    return new ResultAsync(() => Promise.resolve(mkErr<T, E>(error)));
   }
 
   /**
@@ -191,13 +190,11 @@ export class ResultAsync<T, E> {
   ): ResultAsync<T, E | UnexpectedError> {
     const mapDefect =
       onDefect ?? ((error: unknown) => new UnexpectedError("Unexpected async defect", error));
-    return new ResultAsync<T, E | UnexpectedError>(async () => {
-      try {
-        return await promise;
-      } catch (error) {
-        return mkErr(mapDefect(error));
-      }
-    });
+    return new ResultAsync<T, E | UnexpectedError>(() =>
+      Promise.resolve(promise).then(undefined, (error: unknown) =>
+        mkErr<T, E | UnexpectedError>(mapDefect(error)),
+      ),
+    );
   }
 
   /**
@@ -271,9 +268,9 @@ export class ResultAsync<T, E> {
     ..._guard: AsyncTupleGuard<R>
   ): CombineTupleAsync<R> {
     // Cast restores per-index tuple types over the untyped sequence core.
-    return new ResultAsync(async () =>
-      sequenceSettled(
-        await Promise.all((results as readonly AnyResultAsync[]).map((ra) => ra.resolve())),
+    return new ResultAsync(() =>
+      Promise.all((results as readonly AnyResultAsync[]).map((ra) => ra.resolve())).then(
+        sequenceSettled,
       ),
     ) as unknown as CombineTupleAsync<R>;
   }
@@ -287,7 +284,7 @@ export class ResultAsync<T, E> {
    * ```
    */
   map<U>(fn: (value: T) => U): ResultAsync<U, E> {
-    return new ResultAsync(async () => map(await this.resolve(), fn));
+    return new ResultAsync(() => this.resolve().then((result) => map(result, fn)));
   }
 
   /**
@@ -300,7 +297,7 @@ export class ResultAsync<T, E> {
    * ```
    */
   mapErr<F>(fn: (error: E) => F): ResultAsync<T, F> {
-    return new ResultAsync(async () => mapErr(await this.resolve(), fn));
+    return new ResultAsync(() => this.resolve().then((result) => mapErr(result, fn)));
   }
 
   /**
@@ -313,7 +310,7 @@ export class ResultAsync<T, E> {
    * ```
    */
   bimap<U, F>(onOk: (value: T) => U, onErr: (error: E) => F): ResultAsync<U, F> {
-    return new ResultAsync(async () => bimap(await this.resolve(), onOk, onErr));
+    return new ResultAsync(() => this.resolve().then((result) => bimap(result, onOk, onErr)));
   }
 
   /**
@@ -328,14 +325,15 @@ export class ResultAsync<T, E> {
    * ```
    */
   flatMap<U, F = E>(fn: (value: T) => ResultAsync<U, F> | Result<U, F>): ResultAsync<U, E | F> {
-    return new ResultAsync<U, E | F>(async () => {
-      const first = await this.resolve();
-      if (isErr(first)) {
-        return mkErr(first.error);
-      }
-      const next = fn(first.value);
-      return next instanceof ResultAsync ? next.resolve() : next;
-    });
+    return new ResultAsync<U, E | F>(() =>
+      this.resolve().then((first): Result<U, E | F> | Promise<Result<U, F>> => {
+        if (isErr(first)) {
+          return mkErr(first.error);
+        }
+        const next = fn(first.value);
+        return next instanceof ResultAsync ? next.resolve() : next;
+      }),
+    );
   }
 
   /**
@@ -362,14 +360,15 @@ export class ResultAsync<T, E> {
    * ```
    */
   recover<F>(fn: (error: E) => ResultAsync<T, F> | Result<T, F>): ResultAsync<T, F> {
-    return new ResultAsync<T, F>(async () => {
-      const first = await this.resolve();
-      if (!isErr(first)) {
-        return mkOk(first.value);
-      }
-      const next = fn(first.error);
-      return next instanceof ResultAsync ? next.resolve() : next;
-    });
+    return new ResultAsync<T, F>(() =>
+      this.resolve().then((first): Result<T, F> | Promise<Result<T, F>> => {
+        if (!isErr(first)) {
+          return mkOk(first.value);
+        }
+        const next = fn(first.error);
+        return next instanceof ResultAsync ? next.resolve() : next;
+      }),
+    );
   }
 
   /**
@@ -395,13 +394,12 @@ export class ResultAsync<T, E> {
    * ```
    */
   tap(fn: (value: T) => void): ResultAsync<T, E> {
-    return new ResultAsync(async () => {
-      const result = await this.resolve();
-      if (!isErr(result)) {
-        fn(result.value);
-      }
-      return result;
-    });
+    return new ResultAsync(() =>
+      this.resolve().then((result) => {
+        if (!isErr(result)) fn(result.value);
+        return result;
+      }),
+    );
   }
 
   /**
@@ -414,13 +412,12 @@ export class ResultAsync<T, E> {
    * ```
    */
   tapErr(fn: (error: E) => void): ResultAsync<T, E> {
-    return new ResultAsync(async () => {
-      const result = await this.resolve();
-      if (isErr(result)) {
-        fn(result.error);
-      }
-      return result;
-    });
+    return new ResultAsync(() =>
+      this.resolve().then((result) => {
+        if (isErr(result)) fn(result.error);
+        return result;
+      }),
+    );
   }
 
   /**
@@ -470,7 +467,11 @@ export class ResultAsync<T, E> {
    */
   resolve(): Promise<Result<T, E>> {
     if (!this.promise) {
-      this.promise = this.run();
+      try {
+        this.promise = this.run();
+      } catch (error) {
+        this.promise = Promise.reject(error); // sync factory throw → rejection, like an async factory
+      }
     }
     return this.promise;
   }
