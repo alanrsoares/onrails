@@ -1,4 +1,4 @@
-import { combine, err, ok, type Result, ResultAsync } from "@onrails/result";
+import { combine, err, flatMap, map, ok, pipe, type Result, ResultAsync } from "@onrails/result";
 import * as compat from "@onrails/result/compat/neverthrow";
 import { bench, group } from "mitata";
 import * as nt from "neverthrow";
@@ -62,6 +62,35 @@ const registerFlatMapChains = (): void => {
   });
 };
 
+/**
+ * Module-function forms (no neverthrow equivalent). Covers the `dual`
+ * dispatcher on both call shapes plus `pipe`.
+ */
+const registerModuleFns = (): void => {
+  const inc = (x: number) => x + 1;
+  const incR = (x: number) => ok(x + 1);
+  group("result-module-fns", () => {
+    bench("core.fn.map.dataFirst×5", () => {
+      let r: Result<number, never> = ok(1);
+      for (let i = 0; i < 5; i++) r = map(r, inc);
+      blackbox(r);
+    });
+    bench("core.fn.map.curried×5", () => {
+      let r: Result<number, never> = ok(1);
+      for (let i = 0; i < 5; i++) r = map(inc)(r);
+      blackbox(r);
+    });
+    bench("core.fn.flatMap.dataFirst×5", () => {
+      let r: Result<number, never> = ok(1);
+      for (let i = 0; i < 5; i++) r = flatMap(r, incR);
+      blackbox(r);
+    });
+    bench("core.fn.pipe×5", () =>
+      blackbox(pipe(ok(1), map(inc), flatMap(incR), map(inc), flatMap(incR), map(inc))),
+    );
+  });
+};
+
 const registerMatch = (): void => {
   const coreOk = ok(1);
   const coreErr = err("e");
@@ -110,6 +139,16 @@ const registerAsync = (): void => {
         .andThen((x) => nt.okAsync(x + 1));
       blackbox(await r);
     });
+    bench("core.async.chain×8", async () => {
+      let r: ResultAsync<number, never> = ResultAsync.ok(1);
+      for (let i = 0; i < 4; i++) r = r.map((x) => x + 1).andThen((x) => ResultAsync.ok(x + 1));
+      blackbox(await r);
+    });
+    bench("nt.async.chain×8", async () => {
+      let r: nt.ResultAsync<number, never> = nt.okAsync(1);
+      for (let i = 0; i < 4; i++) r = r.map((x) => x + 1).andThen((x) => nt.okAsync(x + 1));
+      blackbox(await r);
+    });
     bench("compat.async.chain", async () => {
       const r = compat
         .okAsync(1)
@@ -125,6 +164,7 @@ export const registerResultBenches = (): void => {
   registerConstruct();
   registerMapChains();
   registerFlatMapChains();
+  registerModuleFns();
   registerMatch();
   registerCombine();
   registerAsync();

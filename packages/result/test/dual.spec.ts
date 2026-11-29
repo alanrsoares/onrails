@@ -165,3 +165,9 @@ describe("dual-form equivalence (property-based)", () => {
     );
   });
 });
+
+describe("dual dispatch: explicit undefined", () => {
+  it("counts arguments, so a trailing undefined stays data-first", () => {
+    expect(unwrapOr(err<number, string>("e"), undefined)).toBeUndefined();
+  });
+});

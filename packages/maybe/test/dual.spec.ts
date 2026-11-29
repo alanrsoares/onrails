@@ -114,3 +114,9 @@ describe("dual-form equivalence: data-first === curried (interop.ts)", () => {
     );
   });
 });
+
+describe("dual dispatch: explicit undefined", () => {
+  it("counts arguments, so a trailing undefined stays data-first", () => {
+    expect(unwrapOr(none<number>(), undefined)).toBeUndefined();
+  });
+});
