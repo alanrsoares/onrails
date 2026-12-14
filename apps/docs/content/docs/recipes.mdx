@@ -87,7 +87,9 @@ const checkout = tryGen(function* ($) {
   if (!user.active) return err({ kind: "inactive" as const });
   return ok({ items: cart.items.length, owner: user.name });
 });
-//    ^?
+
+checkout;
+// ^?
 ```
 
 Each `yield* $(...)` adds its error type to the inferred `E`, so the error type
