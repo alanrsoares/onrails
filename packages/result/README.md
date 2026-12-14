@@ -442,7 +442,7 @@ import { ResultAsync, Result, ok, err, okAsync, errAsync } from "@onrails/result
 | `r.orElse(f)` | `recover(r, f)` | |
 | `r.andTee(f)` / `r.orTee(f)` | `tap(r, f)` / `tapErr(r, f)` | `tap` takes a pure side effect; compat also swallows a throwing callback, core does not |
 | `r.andThrough(f)` | `flatMap(r, (v) => map(f(v), () => v))` | keeps the original `Ok` value, surfaces the callback's `Err` |
-| `r.asyncMap(f)` | `asyncAfter(r, (v) => fromSafePromise(f(v)))` | `f` returns a `Promise` |
+| `r.asyncMap(f)` | `asyncAfter(r, (v) => fromSafePromise(f(v)))` | `f` returns a `Promise`; compat calls `f` at once, core calls it when the result is resolved |
 | `r.match(ok, err)` | `match(r, ok, err)` | |
 | `r.unwrapOr(d)` | `unwrapOr(r, d)` | |
 | `r._unsafeUnwrap()` | `unwrapOk(r)` | assertion tier |

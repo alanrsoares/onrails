@@ -239,7 +239,7 @@ const requireOrder = (id: string) =>
 
 Three independent async loads overlap in wall-clock time; downstream `.map` reshapes the tuple.
 
-<p align="center"><img src="../../apps/docs/public/illustrations/sequential-vs-parallel.svg" width="680" alt="combineTuple runs three loads one after another. combineTupleParallel runs them at the same time and finishes when the longest one does."></p>
+<p align="center"><img src="../../apps/docs/public/illustrations/sequential-vs-parallel.svg" width="680" alt="For deferred loads, combineTuple runs three loads one after another. combineTupleParallel runs them at the same time and finishes when the longest one does."></p>
 
 ```ts
 import { ResultAsync } from "@onrails/result";
@@ -268,7 +268,7 @@ const buildSummary = (userId: string) =>
 // ResultAsync<Summary, ProfileError | MetricsError>
 ```
 
-`ResultAsync.combineTupleParallel` preserves tuple positions, so destructuring stays type-safe. Use static `ResultAsync.combineTuple` if branches must run left-to-right.
+`ResultAsync.combineTupleParallel` preserves tuple positions, so destructuring stays type-safe. Use static `ResultAsync.combineTuple` with `ResultAsync.defer` loads if branches must run left-to-right. A load built with `fromPromise` starts when it is called, so it overlaps under either combinator.
 
 ---
 

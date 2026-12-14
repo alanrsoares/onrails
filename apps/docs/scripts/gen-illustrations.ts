@@ -254,7 +254,7 @@ const seqY = 48;
 const parY = [124, 148, 172] as const;
 const timing: Spec = {
   name: "sequential-vs-parallel",
-  title: "combineTuple runs three loads one after another; combineTupleParallel runs them at the same time and finishes when the longest one does",
+  title: "For deferred loads, combineTuple runs three loads one after another; combineTupleParallel runs them at the same time and finishes when the longest one does",
   width: 680,
   height: 216,
   rails: [
