@@ -51,3 +51,24 @@ describe("parity: alias pairs agree on a sample", () => {
     expect(fluent(core.some(4)).andThen(half).maybe).toEqual(core.flatMap(core.some(4), half));
   });
 });
+
+// Every prototype method must mirror a core module function of the same name.
+const PROTO_METHODS = ["andThen", "flatMap", "map", "match", "tap", "tapNone", "unwrapOr"] as const;
+
+const protoMembers = (o: object): string[] =>
+  Object.getOwnPropertyNames(Object.getPrototypeOf(o))
+    .filter((n) => n !== "constructor")
+    .sort();
+
+describe("parity: prototype carriers", () => {
+  it.each([
+    { label: "Some", m: core.some(1) },
+    { label: "None", m: core.none<number>() },
+  ])("$label prototype is fully declared", ({ m }) => {
+    expect(protoMembers(m)).toEqual([...PROTO_METHODS]);
+  });
+
+  it.each([...PROTO_METHODS])("%s has a core twin", (name) => {
+    expect(typeof (core as Record<string, unknown>)[name]).toBe("function");
+  });
+});
