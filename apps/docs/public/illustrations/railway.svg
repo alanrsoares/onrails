@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 172" width="720" height="172" role="img" aria-label="Two tracks: Ok values pass every step; flatMap can divert to Err, which skips the Ok steps until recover switches back">
+<title>Two tracks: Ok values pass every step; flatMap can divert to Err, which skips the Ok steps until recover switches back</title>
+<style>
+text{font:500 13px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;fill:#52525b}
+@media (prefers-color-scheme:dark){text{fill:#a1a1aa}}
+.rails,.route{fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.rails{stroke:#8b919a}
+.idle{stroke-dasharray:2 7}
+.route{stroke-width:3.5}
+@keyframes r0{0%,0.00%{opacity:0;stroke-dashoffset:632}0.08%{opacity:1;stroke-dashoffset:632}20.97%,29.73%{opacity:1;stroke-dashoffset:0}33.71%,100%{opacity:0;stroke-dashoffset:0}}.r0{stroke-dasharray:632 636;animation:r0 12.56s linear infinite}
+@keyframes r1{0%,28.67%{opacity:0;stroke-dashoffset:208}28.75%{opacity:1;stroke-dashoffset:208}35.57%,60.38%{opacity:1;stroke-dashoffset:0}64.36%,100%{opacity:0;stroke-dashoffset:0}}.r1{stroke-dasharray:208 212;animation:r1 12.56s linear infinite}
+@keyframes r2{0%,35.57%{opacity:0;stroke-dashoffset:285.8}35.65%{opacity:1;stroke-dashoffset:285.8}45.05%,60.38%{opacity:1;stroke-dashoffset:0}64.36%,100%{opacity:0;stroke-dashoffset:0}}.r2{stroke-dasharray:285.8 289.8;animation:r2 12.56s linear infinite}
+@keyframes r3{0%,45.05%{opacity:0;stroke-dashoffset:197.8}45.13%{opacity:1;stroke-dashoffset:197.8}51.62%,60.38%{opacity:1;stroke-dashoffset:0}64.36%,100%{opacity:0;stroke-dashoffset:0}}.r3{stroke-dasharray:197.8 201.8;animation:r3 12.56s linear infinite}
+@keyframes r4{0%,58.93%{opacity:0;stroke-dashoffset:208}59.01%{opacity:1;stroke-dashoffset:208}65.83%,89.65%{opacity:1;stroke-dashoffset:0}93.63%,100%{opacity:0;stroke-dashoffset:0}}.r4{stroke-dasharray:208 212;animation:r4 12.56s linear infinite}
+@keyframes r5{0%,65.83%{opacity:0;stroke-dashoffset:453.8}65.91%{opacity:1;stroke-dashoffset:453.8}80.89%,89.65%{opacity:1;stroke-dashoffset:0}93.63%,100%{opacity:0;stroke-dashoffset:0}}.r5{stroke-dasharray:453.8 457.8;animation:r5 12.56s linear infinite}
+@media (prefers-reduced-motion:reduce){.route{animation:none;opacity:1;stroke-dashoffset:0}}
+</style>
+<g class="rails"><path d="M56 56 L688 56"/><path d="M56 128 L688 128"/><path d="M264 56 L336 128"/><path d="M520 128 L592 56"/><path d="M160 49 V63"/><path d="M440 49 V63"/><path d="M416 121 V135"/><path d="M688 47 V65"/><path d="M688 119 V137"/></g>
+<g class="rails idle"></g>
+<path class="route r0" stroke="#10b981" d="M56 56 L688 56"/>
+<path class="route r1" stroke="#10b981" d="M56 56 L264 56"/>
+<path class="route r2" stroke="#ef4444" d="M264 56 L336 128 L520 128"/>
+<path class="route r3" stroke="#10b981" d="M520 128 L592 56 L688 56"/>
+<path class="route r4" stroke="#10b981" d="M56 56 L264 56"/>
+<path class="route r5" stroke="#ef4444" d="M264 56 L336 128 L688 128"/>
+<text x="40" y="60" text-anchor="end">Ok</text>
+<text x="40" y="132" text-anchor="end">Err</text>
+<text x="160" y="38" text-anchor="middle">map</text>
+<text x="264" y="38" text-anchor="middle">flatMap</text>
+<text x="440" y="38" text-anchor="middle">map</text>
+<text x="592" y="38" text-anchor="middle">recover</text>
+<text x="416" y="158" text-anchor="middle">mapErr</text>
+</svg>

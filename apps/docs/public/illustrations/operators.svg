@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 736 164" width="736" height="164" role="img" aria-label="map and flatMap act on the Ok track, flatMap can switch to Err; mapErr and recover act on the Err track, recover can switch back to Ok">
+<title>map and flatMap act on the Ok track, flatMap can switch to Err; mapErr and recover act on the Err track, recover can switch back to Ok</title>
+<style>
+text{font:500 13px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;fill:#52525b}
+@media (prefers-color-scheme:dark){text{fill:#a1a1aa}}
+.rails,.route{fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.rails{stroke:#8b919a}
+.idle{stroke-dasharray:2 7}
+.route{stroke-width:3.5}
+@keyframes r0{0%,0.00%{opacity:0;stroke-dashoffset:136}0.13%{opacity:1;stroke-dashoffset:136}7.30%,21.46%{opacity:1;stroke-dashoffset:0}27.90%,100%{opacity:0;stroke-dashoffset:0}}.r0{stroke-dasharray:136 140;animation:r0 7.77s linear infinite}
+@keyframes r1{0%,30.90%{opacity:0;stroke-dashoffset:136}31.03%{opacity:1;stroke-dashoffset:136}38.20%,52.36%{opacity:1;stroke-dashoffset:0}58.80%,100%{opacity:0;stroke-dashoffset:0}}.r1{stroke-dasharray:136 140;animation:r1 7.77s linear infinite}
+@keyframes r2{0%,0.00%{opacity:0;stroke-dashoffset:136}0.13%{opacity:1;stroke-dashoffset:136}7.30%,21.46%{opacity:1;stroke-dashoffset:0}27.90%,100%{opacity:0;stroke-dashoffset:0}}.r2{stroke-dasharray:136 140;animation:r2 7.77s linear infinite}
+@keyframes r3{0%,61.80%{opacity:0;stroke-dashoffset:136}61.93%{opacity:1;stroke-dashoffset:136}69.10%,83.26%{opacity:1;stroke-dashoffset:0}89.70%,100%{opacity:0;stroke-dashoffset:0}}.r3{stroke-dasharray:136 140;animation:r3 7.77s linear infinite}
+@keyframes r4{0%,30.90%{opacity:0;stroke-dashoffset:44}31.03%{opacity:1;stroke-dashoffset:44}33.26%,53.78%{opacity:1;stroke-dashoffset:0}60.22%,100%{opacity:0;stroke-dashoffset:0}}.r4{stroke-dasharray:44 48;animation:r4 7.77s linear infinite}
+@keyframes r5{0%,33.26%{opacity:0;stroke-dashoffset:118.5}33.39%{opacity:1;stroke-dashoffset:118.5}39.62%,53.78%{opacity:1;stroke-dashoffset:0}60.22%,100%{opacity:0;stroke-dashoffset:0}}.r5{stroke-dasharray:118.5 122.5;animation:r5 7.77s linear infinite}
+@keyframes r6{0%,0.00%{opacity:0;stroke-dashoffset:136}0.13%{opacity:1;stroke-dashoffset:136}7.30%,21.46%{opacity:1;stroke-dashoffset:0}27.90%,100%{opacity:0;stroke-dashoffset:0}}.r6{stroke-dasharray:136 140;animation:r6 7.77s linear infinite}
+@keyframes r7{0%,30.90%{opacity:0;stroke-dashoffset:136}31.03%{opacity:1;stroke-dashoffset:136}38.20%,52.36%{opacity:1;stroke-dashoffset:0}58.80%,100%{opacity:0;stroke-dashoffset:0}}.r7{stroke-dasharray:136 140;animation:r7 7.77s linear infinite}
+@keyframes r8{0%,0.00%{opacity:0;stroke-dashoffset:136}0.13%{opacity:1;stroke-dashoffset:136}7.30%,21.46%{opacity:1;stroke-dashoffset:0}27.90%,100%{opacity:0;stroke-dashoffset:0}}.r8{stroke-dasharray:136 140;animation:r8 7.77s linear infinite}
+@keyframes r9{0%,61.80%{opacity:0;stroke-dashoffset:136}61.93%{opacity:1;stroke-dashoffset:136}69.10%,83.26%{opacity:1;stroke-dashoffset:0}89.70%,100%{opacity:0;stroke-dashoffset:0}}.r9{stroke-dasharray:136 140;animation:r9 7.77s linear infinite}
+@keyframes r10{0%,30.90%{opacity:0;stroke-dashoffset:44}31.03%{opacity:1;stroke-dashoffset:44}33.26%,53.78%{opacity:1;stroke-dashoffset:0}60.22%,100%{opacity:0;stroke-dashoffset:0}}.r10{stroke-dasharray:44 48;animation:r10 7.77s linear infinite}
+@keyframes r11{0%,33.26%{opacity:0;stroke-dashoffset:118.5}33.39%{opacity:1;stroke-dashoffset:118.5}39.62%,53.78%{opacity:1;stroke-dashoffset:0}60.22%,100%{opacity:0;stroke-dashoffset:0}}.r11{stroke-dasharray:118.5 122.5;animation:r11 7.77s linear infinite}
+@media (prefers-reduced-motion:reduce){.route{animation:none;opacity:1;stroke-dashoffset:0}}
+</style>
+<g class="rails"><path d="M56 48 L192 48"/><path d="M56 112 L192 112"/><path d="M232 48 L368 48"/><path d="M232 112 L368 112"/><path d="M276 48 L340 112"/><path d="M408 48 L544 48"/><path d="M408 112 L544 112"/><path d="M584 48 L720 48"/><path d="M584 112 L720 112"/><path d="M628 112 L692 48"/><path d="M100 41 V55"/><path d="M276 41 V55"/><path d="M452 105 V119"/><path d="M628 105 V119"/></g>
+<g class="rails idle"></g>
+<path class="route r0" stroke="#10b981" d="M56 48 L192 48"/>
+<path class="route r1" stroke="#ef4444" d="M56 112 L192 112"/>
+<path class="route r2" stroke="#10b981" d="M232 48 L368 48"/>
+<path class="route r3" stroke="#ef4444" d="M232 112 L368 112"/>
+<path class="route r4" stroke="#10b981" d="M232 48 L276 48"/>
+<path class="route r5" stroke="#ef4444" d="M276 48 L340 112 L368 112"/>
+<path class="route r6" stroke="#ef4444" d="M408 112 L544 112"/>
+<path class="route r7" stroke="#10b981" d="M408 48 L544 48"/>
+<path class="route r8" stroke="#ef4444" d="M584 112 L720 112"/>
+<path class="route r9" stroke="#10b981" d="M584 48 L720 48"/>
+<path class="route r10" stroke="#ef4444" d="M584 112 L628 112"/>
+<path class="route r11" stroke="#10b981" d="M628 112 L692 48 L720 48"/>
+<text x="40" y="52" text-anchor="end">Ok</text>
+<text x="40" y="116" text-anchor="end">Err</text>
+<text x="124" y="150" text-anchor="middle">map</text>
+<text x="300" y="150" text-anchor="middle">flatMap</text>
+<text x="476" y="150" text-anchor="middle">mapErr</text>
+<text x="652" y="150" text-anchor="middle">recover</text>
+</svg>

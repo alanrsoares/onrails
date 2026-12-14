@@ -2,6 +2,8 @@
 
 Tagged `Result` / `ResultAsync` for railway-oriented TypeScript. Pure tagged unions, neverthrow-shaped compat shim, FL-friendly.
 
+<p align="center"><img src="https://raw.githubusercontent.com/alanrsoares/onrails/main/apps/docs/public/illustrations/railway.svg" width="720" alt="Two tracks. Ok values pass every step; flatMap can divert to Err, which skips the Ok steps until recover switches back."></p>
+
 ## Install
 
 ```bash
@@ -48,6 +50,8 @@ const count = await loadUser(id).flatMap(loadOrders).map((os) => os.length).unwr
 ```
 
 Data-first gives the best inference, and `ResultAsync.flatMap` takes either carrier, so mixed sync/async chains need no lift step.
+
+<p align="center"><img src="https://raw.githubusercontent.com/alanrsoares/onrails/main/apps/docs/public/illustrations/operators.svg" width="736" alt="map and flatMap act on the Ok track, and flatMap can switch to Err. mapErr and recover act on the Err track, and recover can switch back to Ok."></p>
 
 ## Other syntaxes (opt-in)
 

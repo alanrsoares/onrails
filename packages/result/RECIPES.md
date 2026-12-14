@@ -237,6 +237,8 @@ const requireOrder = (id: string) =>
 
 Three independent async loads overlap in wall-clock time; downstream `.map` reshapes the tuple.
 
+<p align="center"><img src="../../apps/docs/public/illustrations/sequential-vs-parallel.svg" width="680" alt="combineTuple runs three loads one after another. combineTupleParallel runs them at the same time and finishes when the longest one does."></p>
+
 ```ts
 import { ResultAsync } from "@onrails/result";
 
@@ -616,6 +618,8 @@ const all = combine(parsed());   // Result<Row[], ParseError>: stops reading at 
 ## 17. Report every failure, not just the first (`validateAll` / `validateTuple`)
 
 `combine` stops at the first `Err`, which suits a pipeline. A form needs every problem at once, so the user can fix them all in one pass. `validateTuple` runs every check, keeps the `Ok` tuple shape, and collects every failure.
+
+<p align="center"><img src="../../apps/docs/public/illustrations/combine-vs-validate.svg" width="624" alt="combine reads inputs in order and stops at the first Err. validateAll reads every input and collects all errors."></p>
 
 ```ts
 import { err, ok, validateTuple, type Result } from "@onrails/result";

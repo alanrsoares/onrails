@@ -1,6 +1,7 @@
 import { ArrowRight, Layers, ShieldCheck, Workflow, Zap } from "lucide-react";
 import Link from "next/link";
 import { CodeTabs } from "@/components/code-tabs";
+import { Illustration } from "@/components/illustration";
 import { TwoslashSnippet } from "@/components/twoslash-snippet";
 import { snippets } from "@/lib/snippets.generated";
 import { gitConfig } from "@/lib/shared";
@@ -78,6 +79,11 @@ export default function HomePage() {
             GitHub
           </a>
         </div>
+      </section>
+
+      {/* the railway: the one animated moment on the page */}
+      <section className="w-full max-w-3xl pb-12">
+        <Illustration name="railway" />
       </section>
 
       {/* code sample — file tabs live in the browser chrome bar; each panel is

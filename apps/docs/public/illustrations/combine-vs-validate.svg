@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 624 236" width="624" height="236" role="img" aria-label="combine reads inputs in order and stops at the first Err; validateAll reads every input and collects all errors">
+<title>combine reads inputs in order and stops at the first Err; validateAll reads every input and collects all errors</title>
+<style>
+text{font:500 13px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;fill:#52525b}
+@media (prefers-color-scheme:dark){text{fill:#a1a1aa}}
+.rails,.route{fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.rails{stroke:#8b919a}
+.idle{stroke-dasharray:2 7}
+.route{stroke-width:3.5}
+@keyframes r0{0%,0.00%{opacity:0;stroke-dashoffset:305.9}0.15%{opacity:1;stroke-dashoffset:305.9}18.95%,35.31%{opacity:1;stroke-dashoffset:0}42.75%,100%{opacity:0;stroke-dashoffset:0}}.r0{stroke-dasharray:305.9 309.9;animation:r0 6.72s linear infinite}
+@keyframes r1{0%,17.84%{opacity:0;stroke-dashoffset:272}17.99%{opacity:1;stroke-dashoffset:272}34.70%,62.21%{opacity:1;stroke-dashoffset:0}69.64%,100%{opacity:0;stroke-dashoffset:0}}.r1{stroke-dasharray:272 276;animation:r1 6.72s linear infinite}
+@keyframes r2{0%,34.70%{opacity:0;stroke-dashoffset:180}34.85%{opacity:1;stroke-dashoffset:180}45.85%,62.21%{opacity:1;stroke-dashoffset:0}69.64%,100%{opacity:0;stroke-dashoffset:0}}.r2{stroke-dasharray:180 184;animation:r2 6.72s linear infinite}
+@keyframes r3{0%,0.00%{opacity:0;stroke-dashoffset:305.9}0.15%{opacity:1;stroke-dashoffset:305.9}18.95%,35.31%{opacity:1;stroke-dashoffset:0}42.75%,100%{opacity:0;stroke-dashoffset:0}}.r3{stroke-dasharray:305.9 309.9;animation:r3 6.72s linear infinite}
+@keyframes r4{0%,17.84%{opacity:0;stroke-dashoffset:452}17.99%{opacity:1;stroke-dashoffset:452}45.85%,62.21%{opacity:1;stroke-dashoffset:0}69.64%,100%{opacity:0;stroke-dashoffset:0}}.r4{stroke-dasharray:452 456;animation:r4 6.72s linear infinite}
+@keyframes r5{0%,35.69%{opacity:0;stroke-dashoffset:305.9}35.84%{opacity:1;stroke-dashoffset:305.9}54.64%,80.67%{opacity:1;stroke-dashoffset:0}88.10%,100%{opacity:0;stroke-dashoffset:0}}.r5{stroke-dasharray:305.9 309.9;animation:r5 6.72s linear infinite}
+@keyframes r6{0%,54.64%{opacity:0;stroke-dashoffset:156}54.79%{opacity:1;stroke-dashoffset:156}64.31%,80.67%{opacity:1;stroke-dashoffset:0}88.10%,100%{opacity:0;stroke-dashoffset:0}}.r6{stroke-dasharray:156 160;animation:r6 6.72s linear infinite}
+@media (prefers-reduced-motion:reduce){.route{animation:none;opacity:1;stroke-dashoffset:0}}
+</style>
+<g class="rails"><path d="M148 40 L420 40 L444 64"/><path d="M148 64 L600 64"/><path d="M148 148 L420 148 L444 172"/><path d="M148 172 L600 172"/><path d="M148 196 L420 196 L444 172"/><path d="M444 178 L600 178"/><path d="M600 55 V73"/><path d="M600 166 V184"/></g>
+<g class="rails idle"><path d="M148 88 L420 88 L444 64"/></g>
+<path class="route r0" stroke="#10b981" d="M148 40 L420 40 L444 64"/>
+<path class="route r1" stroke="#ef4444" d="M148 64 L420 64"/>
+<path class="route r2" stroke="#ef4444" d="M420 64 L600 64"/>
+<path class="route r3" stroke="#10b981" d="M148 148 L420 148 L444 172"/>
+<path class="route r4" stroke="#ef4444" d="M148 172 L600 172"/>
+<path class="route r5" stroke="#ef4444" d="M148 196 L420 196 L444 172"/>
+<path class="route r6" stroke="#ef4444" d="M444 178 L600 178"/>
+<text x="24" y="68" text-anchor="start">combine</text>
+<text x="24" y="176" text-anchor="start">validateAll</text>
+</svg>
