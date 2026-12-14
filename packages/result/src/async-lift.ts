@@ -30,7 +30,7 @@ export const okAsync = ResultAsync.ok;
  *
  * @example
  * ```ts
- * const r = errAsync({ kind: "not_found" as const });
+ * const r = errAsync({ kind: "not_found" });
  * ```
  */
 export const errAsync = ResultAsync.err;
@@ -61,7 +61,7 @@ export const fromSafePromise = ResultAsync.fromSafePromise;
  *
  * @example
  * ```ts
- * const ra = fromResult(ok(1));            // ResultAsync<number, never>
+ * const ra = fromResult(ok(1));            // ResultAsync<1, never>
  * await fromResult(err(error)).resolve();  // Err(error)
  * ```
  */

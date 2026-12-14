@@ -1,5 +1,5 @@
 // #region snippet
-import { ResultAsync, tryAsync } from "../../result/src/index.js";
+import { err, ok, type ResultAsync, tryAsync } from "../../result/src/index.js";
 import { api, decodeUser, type User } from "./fixtures.js";
 
 type FetchError =
@@ -10,12 +10,10 @@ type FetchError =
 // neverthrow-style: replace try/catch around fetch with one typed error channel.
 export const getUser = (id: string): ResultAsync<User, FetchError> =>
   tryAsync(api.getUser(id), (cause): FetchError => ({ kind: "network", cause }))
-    .flatMap((row) =>
-      row === null ? ResultAsync.err({ kind: "not_found" as const }) : ResultAsync.ok(row),
-    )
+    .flatMap((row) => (row === null ? err({ kind: "not_found" }) : ok(row))) // a sync Result is fine here
     .flatMap(decodeUser);
 
-// Settle once and handle every error in the union — exhaustively, no throws.
+// Settle once: one handler covers every error in the union, no throws.
 export const respond = (id: string) =>
   getUser(id).match(
     (user) => ({ status: 200, body: user }),

@@ -71,10 +71,14 @@ type User = { id: string; isAdmin: boolean };
 type Post = { id: string; authorId: string };
 declare const req: { headers: Record<string, string> };
 declare const postId: string;
-declare const authenticate: (r: typeof req) => Result<User, { kind: "unauthenticated" }>;
-declare const fetchPost: (id: string) => Result<Post, { kind: "not_found" }>;
+type AuthError = { kind: "unauthenticated" };
+type NotFound = { kind: "not_found" };
+type Unauthorized = { kind: "unauthorized" };
+declare const authenticate: (r: typeof req) => Result<User, AuthError>;
+declare const fetchPost: (id: string) => Result<Post, NotFound>;
 
-const stepResult = tryGen(() => {
+// `$` errors are not inferred into E, so the annotation names them.
+const stepResult: Result<Post, AuthError | NotFound | Unauthorized> = tryGen(() => {
   const user = $(authenticate(req));
   const post = $(fetchPost(postId));
   if (post.authorId !== user.id && !user.isAdmin) {
@@ -131,7 +135,7 @@ const parseJsonWith = <T>(schema: { parse: (x: unknown) => T }) =>
 
 const parseUser = parseJsonWith(UserSchema);
 const parseOrder = parseJsonWith(OrderSchema);
-// (raw: string) => Result<User, ParseError | SchemaError>
+// parseUser(raw): Result<User, ParseError | SchemaError>
 ```
 
 Why point-free: the parser's *input* never appears in the definition. Reuse the factory across every schema without binding the data shape.
@@ -143,7 +147,7 @@ Why point-free: the parser's *input* never appears in the definition. Reuse the 
 A typical service-layer flow chains sync validation with async IO.
 
 ```ts
-import { asyncAfter, err, flatMap, mapErr, ok, pipe, tap, tryAsync, type Result } from "@onrails/result";
+import { asyncAfter, err, flatMap, flow, mapErr, ok, tap, tryAsync, type Result } from "@onrails/result";
 
 type DbError = { kind: "db"; cause: unknown };
 type User = { id: string; active: boolean; cart: string[] };
@@ -152,24 +156,22 @@ declare const parseUser: (raw: string) => Result<User, { kind: "parse" }>;
 declare const log: { info: (entry: object) => void };
 declare const db: { orders: { insert: (row: { userId: string; items: string[] }) => Promise<OrderRow> } };
 
-const saveOrder = (rawJson: string) =>
-  pipe(
-    rawJson,
-    parseUser,                                                            // Result<User, { kind: "parse" }>
-    flatMap((u) => (u.active ? ok(u) : err({ kind: "inactive" }))),
-    mapErr((e) => ({ kind: "input" as const, cause: e })),
-    tap((u) => log.info({ msg: "validated", userId: u.id })),
-    asyncAfter((u) =>
-      tryAsync(
-        db.orders.insert({ userId: u.id, items: u.cart }),
-        (e): DbError => ({ kind: "db", cause: e }),
-      ),
+const saveOrder = flow(
+  parseUser,                                                              // Result<User, { kind: "parse" }>
+  flatMap((u) => (u.active ? ok(u) : err({ kind: "inactive" }))),
+  mapErr((e) => ({ kind: "input" as const, cause: e })),
+  tap((u) => log.info({ msg: "validated", userId: u.id })),
+  asyncAfter((u) =>
+    tryAsync(
+      db.orders.insert({ userId: u.id, items: u.cart }),
+      (e): DbError => ({ kind: "db", cause: e }),
     ),
-  );
-// ResultAsync<OrderRow, { kind: "input"; cause: ... } | DbError>
+  ),
+);
+// (raw: string) => ResultAsync<OrderRow, { kind: "input"; cause: ... } | DbError>
 ```
 
-`asyncAfter` is dual-form like the rest of the core API: the data-last call `asyncAfter((u) => ...)` is the sync→async bridge that drops straight into `pipe`. The final step stays point-free — `pipe` feeds the upstream `Result` into the curried bridge automatically.
+`asyncAfter` is dual-form like the rest of the core API: the data-last call `asyncAfter((u) => ...)` is the sync→async bridge that drops straight into `flow`. The final step stays point-free — `flow` feeds the upstream `Result` into the curried bridge automatically.
 
 ---
 
@@ -289,7 +291,8 @@ const requireAscii = (s: string): Result<string, CharsError> =>
   /^[\x20-\x7e]*$/.test(s) ? ok(s) : err({ kind: "chars", bad: s });
 
 const validateUsername = flow(
-  (raw: string) => requireMin(3)(raw.trim()),
+  (raw: string) => raw.trim(),
+  requireMin(3),
   flatMap(requireAscii),
   mapErr((e): TooShortError | CharsError => (e.kind === "len" ? { kind: "too_short", min: e.min } : e)),
 );
@@ -302,33 +305,37 @@ const validateUsername = flow(
 
 ## 7. `tryGen` escape hatch for branchy logic
 
-When intermediate values are reused and a branch depends on them, a `flatMap` chain gets awkward. Drop into `tryGen` for that one step and stay in the pipe.
+When intermediate values are reused and a branch depends on them, a `flatMap` chain gets awkward. Put that one step in a named `tryGen` function and keep the rest in `flow`.
 
 ```ts
-import { err, flatMap, mapErr, ok, pipe, type Result } from "@onrails/result";
+import { err, flatMap, flow, mapErr, ok, type Result } from "@onrails/result";
 import { tryGen, $ } from "@onrails/result/try-gen";
 
 type User = { id: string };
 type AclUser = User & { roles: string[] };
+type AclError = { kind: "acl" };
+type DbError = { kind: "db" };
+type Banned = { kind: "banned"; id: string };
 declare const parseUser: (raw: string) => Result<User, { kind: "parse" }>;
-declare const enrichWithAcl: (u: User) => Result<AclUser, { kind: "acl" }>;
-declare const persistSync: (u: AclUser) => Result<AclUser, { kind: "db" }>;
+declare const enrichWithAcl: (u: User) => Result<AclUser, AclError>;
+declare const persistSync: (u: AclUser) => Result<AclUser, DbError>;
 
-const ingest = (raw: string) =>
-  pipe(
-    raw,
-    parseUser,
-    flatMap((user) =>
-      tryGen(() => {
-        const acl = $(enrichWithAcl(user));                  // unwrap or short-circuit
-        if (acl.roles.includes("banned")) return err({ kind: "banned" as const, id: user.id });
-        const saved = $(persistSync(acl));
-        return ok({ user: saved, admin: acl.roles.includes("admin") });
-      }),
-    ),
-    mapErr((e) => ({ kind: "ingest" as const, cause: e })),
-  );
+const admit = (user: User): Result<{ user: AclUser; admin: boolean }, AclError | DbError | Banned> =>
+  tryGen(() => {
+    const acl = $(enrichWithAcl(user));                  // unwrap or short-circuit
+    if (acl.roles.includes("banned")) return err({ kind: "banned", id: user.id });
+    const saved = $(persistSync(acl));
+    return ok({ user: saved, admin: acl.roles.includes("admin") });
+  });
+
+const ingest = flow(
+  parseUser,
+  flatMap(admit),
+  mapErr((e) => ({ kind: "ingest" as const, cause: e })),
+);
 ```
+
+`$` short-circuits by throwing, so `tryGen` infers `E` only from the values you `return`. Annotate the return type with every error that the `$` steps can produce.
 
 `tryGen` is a sync island. Use it when:
 - The same intermediate value is referenced three or more times.
@@ -344,7 +351,7 @@ Use `pipe` everywhere else — it composes better and reads top-to-bottom. A lin
 `recover` is the error-track bind. Recover only the kinds you can handle; pass the rest through.
 
 ```ts
-import { pipe, recover, err, type Result } from "@onrails/result";
+import { err, type Result } from "@onrails/result";
 
 type Body = { byteLength: number };
 type NetworkError = { kind: "network"; retryable: boolean };
@@ -354,13 +361,9 @@ type Fatal        = { kind: "fatal";  message: string };
 declare const fetchSync: (url: string) => Result<Body, NetworkError | RateLimit | Fatal>;
 
 const fetchRetryOnce = (url: string) =>
-  pipe(
-    url,
-    fetchSync,                                                            // Result<Body, NetworkError | RateLimit | Fatal>
-    recover((e: NetworkError | RateLimit | Fatal) =>
-      // only retryable network errors do work; everything else bubbles up
-      e.kind === "network" && e.retryable ? fetchSync(url) : err(e),
-    ),
+  fetchSync(url).recover((e) =>
+    // only retryable network errors do work; everything else bubbles up
+    e.kind === "network" && e.retryable ? fetchSync(url) : err(e),
   );
 // Result<Body, NetworkError | RateLimit | Fatal>
 ```
@@ -386,7 +389,7 @@ declare const emptyBody: Body;
 
 const fetchOrEmpty = flow(
   fetchSync,
-  recover((e: NetworkError | Fatal) =>
+  recover((e) =>
     e.kind === "fatal" ? err(e) : ok(emptyBody),
   ),
 );
@@ -419,10 +422,10 @@ type FetchConfig = {
 const fetchWith = (cfg: FetchConfig) =>
   flow(
     fetchSync,
-    recover((e: FetchError) =>
+    recover((e) =>
       cfg.propagate(e) || !cfg.fallback ? err(e) : ok(cfg.fallback),
     ),
-    map((body: Body) => body.byteLength),
+    map((body) => body.byteLength),
   );
 
 const fetchOrEmpty = fetchWith({ fallback: emptyBody, propagate: (e) => e.kind === "fatal" });

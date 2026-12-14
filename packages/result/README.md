@@ -13,18 +13,15 @@ bun add @onrails/result
 ## Quick start (value-first — best inference)
 
 ```ts
-import { err, flatMap, fromThrowable, match, ok, trySync } from "@onrails/result";
+import { fromThrowable, map, trySync } from "@onrails/result";
 
 // Run it now — the sync mirror of `tryAsync`.
 const parsed = trySync(() => JSON.parse(raw));           // Result<unknown, Error>
 
 // Or lift the throwing function once and reuse it.
-const parse = fromThrowable(
-  (raw: string) => JSON.parse(raw),
-  (e) => ({ kind: "parse" as const, message: String(e) }),
-);
+const parse = fromThrowable(JSON.parse, (e) => ({ kind: "parse" as const, message: String(e) }));
 
-const pipeline = flatMap(parse('{"v":1}'), (data) => ok(data.v));
+const version = map(parse('{"v":1}'), (data) => data.v);
 ```
 
 For worked examples of multi-step pipelines, parser builders, validator ladders, and parallel sub-workflows see [RECIPES.md](./RECIPES.md).
@@ -246,9 +243,10 @@ expect(unwrapOk(parseConfig(raw))).toEqual(expected);
 For short linear sync code:
 
 ```ts
-import { $, ok, tryGen } from "@onrails/result";
+import { $, ok, tryGen, type Result } from "@onrails/result";
 
-const out = tryGen(() => {
+// `$` errors are not inferred into E, so annotate the return type.
+const out: Result<number, AError | BError> = tryGen(() => {
   const a = $(parseA());
   const b = $(parseB());
   return ok(a + b);
@@ -260,13 +258,8 @@ Use `ResultAsync.combineTuple` (or `ResultAsync.combineTupleParallel` when branc
 ```ts
 import { ResultAsync } from "@onrails/result";
 
-const combined = ResultAsync.combineTuple([
-  loadSettings(),
-  loadModelCatalog(),
-]);
-
-const dto = combined.map(([settings, catalog]) =>
-  buildDto(settings, catalog),
+const dto = ResultAsync.combineTuple([loadSettings(), loadModelCatalog()]).map(
+  ([settings, catalog]) => buildDto(settings, catalog),
 );
 ```
 
@@ -299,7 +292,7 @@ Use `Railway` from `@onrails/result/railway` when a service workflow has several
 import { Railway } from "@onrails/result/railway";
 
 const summary = Railway.fromSync("profileId", () => ProfileIdSchema.parse(id), toError)
-  .fromPromise("row", ({ profileId }) => loadProfileRow(profileId), toError)
+  .fromPromise("row", ({ profileId }) => loadProfileRowById(profileId), toError)
   .require("profile", "row", ({ profileId }) => new Error(`Profile not found: ${profileId}`))
   .derive("normalized", ({ profile }) => normalizeProfile(profile))
   .fromResult("stats", ({ normalized }) => enrichProfileStats(normalized))
@@ -307,9 +300,7 @@ const summary = Railway.fromSync("profileId", () => ProfileIdSchema.parse(id), t
     recentArtifacts: ({ normalized }) => loadRecentArtifacts(normalized.id),
     jobMetrics: ({ normalized }) => loadJobMetrics(normalized.id),
   })
-  .select(({ normalized, stats, recentArtifacts, jobMetrics }) =>
-    toProfileSummary({ normalized, stats, recentArtifacts, jobMetrics }),
-  );
+  .select(toProfileSummary);
 ```
 
 Sync-only workflows return `Result<T, E>`. The first `fromPromise`, `fromAsync`, or `parallel` step upgrades the output to `ResultAsync<T, E>`.
@@ -349,13 +340,13 @@ const name = pipe(
   parseConfig(raw),
   map((cfg) => cfg.user),
   flatMap((u) => (u.name ? ok(u.name) : err({ kind: "missing" }))),
-  recover((e) => (e.kind === "missing" ? ok("anon") : err(e))),
-  tap((n) => log(n)),
+  recover((e) => (e.kind === "missing" ? ok<string>("anon") : err(e))),   // ok<string>: a bare ok("anon") locks the literal
+  tap(log),
 );
 
 // Variadic point-free composition — define a reusable pipeline.
 const parseUserName = flow(
-  (raw: string) => parseConfig(raw),
+  parseConfig,
   map((cfg) => cfg.user),
   flatMap((u) => (u.name ? ok(u.name) : err({ kind: "missing" }))),
 );
@@ -451,7 +442,7 @@ import { ResultAsync, Result, ok, err, okAsync, errAsync } from "@onrails/result
 | `r.orElse(f)` | `recover(r, f)` | |
 | `r.andTee(f)` / `r.orTee(f)` | `tap(r, f)` / `tapErr(r, f)` | `tap` takes a pure side effect; compat also swallows a throwing callback, core does not |
 | `r.andThrough(f)` | `flatMap(r, (v) => map(f(v), () => v))` | keeps the original `Ok` value, surfaces the callback's `Err` |
-| `r.asyncMap(f)` | `ResultAsync.fromResult(r).map(f)` | |
+| `r.asyncMap(f)` | `asyncAfter(r, (v) => fromSafePromise(f(v)))` | `f` returns a `Promise` |
 | `r.match(ok, err)` | `match(r, ok, err)` | |
 | `r.unwrapOr(d)` | `unwrapOr(r, d)` | |
 | `r._unsafeUnwrap()` | `unwrapOk(r)` | assertion tier |

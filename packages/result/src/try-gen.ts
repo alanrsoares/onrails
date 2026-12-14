@@ -18,7 +18,7 @@ class ErrSignal<E> {
  *
  * @example
  * ```ts
- * const out = tryGen(() => {
+ * const out: Result<number, AError | BError> = tryGen(() => {
  *   const a = yieldResult(parseA());   // unwrap or short-circuit
  *   const b = yieldResult(parseB());
  *   return ok(a + b);
@@ -38,7 +38,7 @@ export const yieldResult = <T, E>(result: Result<T, E>): T => {
  *
  * @example
  * ```ts
- * const out = tryGen(() => {
+ * const out: Result<number, AError | BError> = tryGen(() => {
  *   const a = $(parseA());
  *   const b = $(parseB());
  *   return ok(a + b);
@@ -50,9 +50,12 @@ export const $ = yieldResult;
 /**
  * Run a block that uses {@link yieldResult}; returns the final `Result` or the first Err.
  *
+ * `$` short-circuits by throwing, so `tryGen` infers `E` only from the values
+ * you `return`. Annotate the return type with every error that `$` can produce.
+ *
  * @example
  * ```ts
- * const out = tryGen(() => {
+ * const out: Result<number, AError | BError> = tryGen(() => {
  *   const a = $(parseA());
  *   const b = $(parseB());
  *   return ok(a + b);

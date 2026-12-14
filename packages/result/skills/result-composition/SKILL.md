@@ -37,8 +37,8 @@ Use the smallest tool that makes the code clear:
 |-------|-----------|
 | One-shot inline transform | `map(r, fn)` — data-first; TS infers `T` from `r` |
 | 3+ sequential steps from a starting value | `pipe(value, map(fn), flatMap(g), ...)` |
-| Defining a reusable composed function | `flow(map(fn), flatMap(g), ...)` returning `(value) => Result<…>` |
-| Method-chain in expression position | `r.map(fn).flatMap(g)` on `ResultAsync` (class method) |
+| Defining a reusable composed function | `flow(parse, map(fn), flatMap(g), ...)` returning `(value) => Result<…>`; start from a step with a concrete input type |
+| Method-chain in expression position | `r.map(fn).flatMap(g)` on any `Result` or `ResultAsync` |
 | 4+ named domain steps, mixed sync/async, nullable DB rows | **stop — use `railway-do-notation` skill** |
 
 ## `pipe` vs `flow` — the only difference
@@ -74,7 +74,7 @@ import { map, flatMap, ok, err } from "@onrails/result";
 
 const trimmed = map(parsedConfig, (cfg) => cfg.name.trim());
 const validated = flatMap(trimmed, (name) =>
-  name.length > 0 ? ok(name) : err({ kind: "empty" as const }),
+  name.length > 0 ? ok(name) : err({ kind: "empty" }),
 );
 ```
 
@@ -94,29 +94,27 @@ import { pipe, map, flatMap, recover, tap } from "@onrails/result";
 const greeting = pipe(
   parseConfig(raw),
   map((cfg) => cfg.user),
-  flatMap((u) => (u.name ? ok(u.name) : err({ kind: "empty" as const }))),
-  recover((e) => (e.kind === "empty" ? ok("anon") : err(e))),
+  flatMap((u) => (u.name ? ok(u.name) : err({ kind: "empty" }))),
+  recover((e) => (e.kind === "empty" ? ok<string>("anon") : err(e))),   // ok<string>: a bare ok("anon") locks the literal
   tap((name) => log.info({ msg: "resolved", name })),
 );
 // Result<string, ParseError>
 ```
 
-`asyncAfter` is dual-form too — its data-last call is the sync→async bridge that drops straight into `pipe`, so the step stays point-free:
+`asyncAfter` is dual-form too. Call it data-first for one step; its data-last call is the sync→async bridge that drops straight into `pipe` or `flow`:
 
 ```ts
-pipe(
-  validated,
-  asyncAfter((v) => tryAsync(persist(v))),   // Result → ResultAsync, point-free
-);
+asyncAfter(validated, (v) => tryAsync(persist(v)));           // one step: data-first
+const save = flow(validate, asyncAfter((v) => tryAsync(persist(v))));   // in a pipeline: data-last
 ```
 
-And `pipe` still slots arbitrary `(prev) => next` lambdas when a step is genuinely one-off and has no curried form:
+Any unary function is a valid `pipe` step, not only the curried railway functions:
 
 ```ts
 pipe(
   parseConfig(raw),
-  map((cfg) => cfg.users),
-  (r) => r.map((users) => users.slice(0, 10)),   // ad-hoc reshape, no point-free gain
+  map((cfg) => cfg.users.slice(0, 10)),
+  toUserList,   // (r: Result<User[], ParseError>) => View — a plain function
 );
 ```
 
@@ -159,10 +157,10 @@ type FetchConfig = {
 const fetchWith = (cfg: FetchConfig) =>
   flow(
     fetchSync,
-    recover((e: FetchError) =>
+    recover((e) =>
       cfg.propagate(e) || !cfg.fallback ? err(e) : ok(cfg.fallback),
     ),
-    map((body: Body) => body.byteLength),
+    map((body) => body.byteLength),
   );
 
 const fetchOrEmpty = fetchWith({ fallback: emptyBody, propagate: (e) => e.kind === "fatal" });
@@ -195,45 +193,37 @@ If you want right-to-left `compose`, build it on top in one line — but in prac
 // Wrong — `url` is undefined in the recover closure:
 const fetchRetryOnce = flow(
   fetchSync,
-  recover((e) => fetchSync(url)),   // `url` is not in scope
+  recover(() => fetchSync(url)),   // `url` is not in scope
 );
 
 // Right — wrap so recover closes over the outer parameter:
-const fetchRetryOnce = (url: string) =>
-  pipe(
-    url,
-    fetchSync,
-    recover((e) => fetchSync(url)),
-  );
+const fetchRetryOnce = (url: string) => fetchSync(url).recover(() => fetchSync(url));
 ```
 
-Decide via the closure ladder above: any step that looks back at the original input forces row 3 (wrap in `(input) => pipe(input, ...)`).
+Decide via the closure ladder above: any step that looks back at the original input forces row 3, a function of the input. For one or two steps, a method chain is shortest; for more, use `(input) => pipe(input, ...)`.
 
 ### 3. Point-free where a step needs the same value three times
 
 When one intermediate value is referenced multiple times in branchy logic, `flatMap` chains start carrying ambient state and reading inverted. Drop into `tryGen` — `$(result)` unwraps the Ok value or short-circuits the whole block with the first Err (Rust's `?` for sync code).
 
+`$` short-circuits by throwing, so `tryGen` infers `E` only from the values you `return`. Annotate the return type with every error that the `$` steps can produce.
+
 ```ts
 import { tryGen, $ } from "@onrails/result/try-gen";
 ```
 
-**a) Reuse plus a branch — `tryGen` inside `flatMap`.** `user` and `acl` are both read after a guard; the point-free version would nest a closure per value.
+**a) Reuse plus a branch — a named `tryGen` step inside `flow`.** `user` and `acl` are both read after a guard; the point-free version would nest a closure per value.
 
 ```ts
-const ingest = (raw: string) =>
-  pipe(
-    raw,
-    parseUser,
-    flatMap((user) =>
-      tryGen(() => {
-        const acl = $(enrichWithAcl(user));        // unwrap or short-circuit
-        if (acl.roles.includes("banned")) return err({ kind: "banned" as const, id: user.id });
-        const saved = $(persistSync(acl));
-        return ok({ user: saved, admin: acl.roles.includes("admin") });
-      }),
-    ),
-    mapErr((e) => ({ kind: "ingest" as const, cause: e })),
-  );
+const admit = (user: User): Result<{ user: AclUser; admin: boolean }, AclError | DbError | Banned> =>
+  tryGen(() => {
+    const acl = $(enrichWithAcl(user));        // unwrap or short-circuit
+    if (acl.roles.includes("banned")) return err({ kind: "banned", id: user.id });
+    const saved = $(persistSync(acl));
+    return ok({ user: saved, admin: acl.roles.includes("admin") });
+  });
+
+const ingest = flow(parseUser, flatMap(admit), mapErr((e) => ({ kind: "ingest" as const, cause: e })));
 ```
 
 A linear chain with no reuse and no branch stays in `flow(parseUser, flatMap(enrichWithAcl), flatMap(persistSync))`.
@@ -241,25 +231,24 @@ A linear chain with no reuse and no branch stays in `flow(parseUser, flatMap(enr
 **b) Branch on an unwrapped value — early `return err(...)`.** This is the case `flatMap` reads worst: a guard between two unwraps.
 
 ```ts
-const authorize = (req: Request, postId: string) =>
+const authorize = (req: Request, postId: string): Result<Post, AuthError | FetchError | Forbidden> =>
   tryGen(() => {
     const user = $(authenticate(req));
     const post = $(fetchPost(postId));
     if (post.authorId !== user.id && !user.isAdmin) {
-      return err({ kind: "forbidden" as const });   // early exit, no nesting
+      return err({ kind: "forbidden" });   // early exit, no nesting
     }
     return ok(post);
   });
-// Result<Post, AuthError | FetchError | { kind: "forbidden" }>
 ```
 
-**c) Conditional unwrap — `$` inside a branch.** Only the taken branch unwraps; the error union still accumulates both sides.
+**c) Conditional unwrap — `$` inside a branch.** Only the taken branch unwraps. The annotation names the errors of both branches.
 
 ```ts
-const resolve = (raw: string, opts: { strict: boolean }) =>
+const resolve = (raw: string, opts: { strict: boolean }): Result<NamedConfig, ParseError | Missing> =>
   tryGen(() => {
     const cfg = $(parseConfig(raw));
-    const name = cfg.name ?? (opts.strict ? $(err({ kind: "missing" as const })) : "anon");
+    const name = cfg.name ?? (opts.strict ? $(err({ kind: "missing" })) : "anon");
     return ok({ ...cfg, name });
   });
 ```
@@ -267,7 +256,7 @@ const resolve = (raw: string, opts: { strict: boolean }) =>
 **d) Loop with `$` — accumulate or bail on first failure.** A `for` loop with `$` is far clearer than `combine` + manual reduce when each iteration depends on the last.
 
 ```ts
-const applyAll = (state: State, steps: readonly Step[]) =>
+const applyAll = (state: State, steps: readonly Step[]): Result<State, StepError> =>
   tryGen(() => {
     let acc = state;
     for (const step of steps) {
@@ -322,5 +311,5 @@ The dual-form API lets you mix both styles freely: start point-free, drop to a n
 
 ## See also
 
-- [`packages/result/RECIPES.md`](../../RECIPES.md) — 13 worked recipes covering parser builders, ETL pipelines, strategy-parametrised flows, validator ladders, Maybe → Result crossings, parallel sub-workflows, `tryGen` escape hatches, async pipelines, and Railway workflow pipelines.
+- [`packages/result/RECIPES.md`](../../RECIPES.md) — 22 worked recipes covering parser builders, ETL pipelines, strategy-parametrised flows, validator ladders, Maybe → Result crossings, parallel sub-workflows, `tryGen` escape hatches, async pipelines, and Railway workflow pipelines.
 - [`railway-do-notation`](../railway-do-notation/SKILL.md) — workflow-builder layer above this one. Use when named context wins over positional plumbing.

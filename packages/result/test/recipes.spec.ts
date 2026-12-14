@@ -297,7 +297,8 @@ const requireAscii = (s: string): Result<string, CharsError> =>
   /^[\x20-\x7e]*$/.test(s) ? ok(s) : err({ kind: "chars", bad: s });
 
 const validateUsername = flow(
-  (raw: string) => requireMin(3)(raw.trim()),
+  (raw: string) => raw.trim(),
+  requireMin(3),
   flatMap(requireAscii),
   mapErr((e): TooShortError | CharsError =>
     e.kind === "len" ? { kind: "too_short", min: e.min } : e,

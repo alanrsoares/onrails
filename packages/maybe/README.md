@@ -11,15 +11,9 @@ bun add @onrails/maybe
 ## Usage
 
 ```ts
-import { compactMap, fromNullable, isSome, match, some } from "@onrails/maybe";
+import { fromNullable } from "@onrails/maybe";
 
-const row = fromNullable(db.get(id));
-
-const name = match(
-  row,
-  (r) => r.name,
-  () => "guest",
-);
+const name = fromNullable(db.get(id)).map((r) => r.name).unwrapOr("guest");
 ```
 
 ## Iterables
@@ -52,9 +46,9 @@ tapNone(row, () => metrics.miss());       // runs on None, returns row
 ## Result boundary
 
 ```ts
-import { toResult } from "@onrails/maybe/interop";
+import { nullableToResult } from "@onrails/maybe/interop";
 
-const user = toResult(fromNullable(row), () => ({ kind: "not_found" as const }));
+const user = nullableToResult(row, () => ({ kind: "not_found" as const }));
 ```
 
 ## Prototype carriers
@@ -67,6 +61,6 @@ const user = toResult(fromNullable(row), () => ({ kind: "not_found" as const }))
 |------|----------|
 | `@onrails/maybe` | Core |
 | `@onrails/maybe/fluent` | `fluent(maybe)` chains |
-| `@onrails/maybe/interop` | `toResult`, `fromResult`, `NoneError` |
+| `@onrails/maybe/interop` | `toResult`, `fromResult`, `nullableToResult`, `NoneError` |
 
 See [DESIGN.md](./DESIGN.md).

@@ -112,7 +112,7 @@ export const flatMap: {
  *
  * @example
  * ```ts
- * pipe(loadUser(id), recover((e) => (e === "notFound" ? okAsync(guest) : errAsync(e))));
+ * pipe(loadUser(id), recover((e) => (e === "notFound" ? ok(guest) : err(e))));   // sync Results are fine here
  * ```
  */
 export const recover: {

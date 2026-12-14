@@ -97,7 +97,7 @@ Sync-only workflows return `Result`:
 const parsed = Railway
   .fromSync("id", () => IdSchema.parse(raw), toError)
   .derive("slug", ({ id }) => makeSlug(id))
-  .select(({ id, slug }) => ({ id, slug }));
+  .done();
 
 // Result<{ id: Id; slug: string }, Error>
 ```
@@ -216,7 +216,7 @@ Use it only when:
 - a full `Railway.*` workflow would be overkill
 
 ```ts
-import { ok, tryGen, yieldResult as $ } from "@onrails/result";
+import { $, err, ok, tryGen } from "@onrails/result";
 
 const bundleResult = tryGen<{ artifact: Artifact; chunkData: Chunk[] }, Error>(() => {
   const artifact = $(parseArtifact(raw));
@@ -226,15 +226,17 @@ const bundleResult = tryGen<{ artifact: Artifact; chunkData: Chunk[] }, Error>((
 });
 ```
 
+`$` short-circuits by throwing, so `tryGen` infers `E` only from the values you `return`. Annotate the return type with every error that the `$` steps can produce.
+
 `$(result)` unwraps the Ok value or short-circuits the whole block with the first Err. Its real edge over a `flatMap` chain is a **guard between two unwraps** — an early `return err(...)`:
 
 ```ts
-const authorizeEdit = (req: Request, postId: string) =>
+const authorizeEdit = (req: Request, postId: string): Result<Post, AuthError | FetchError | Forbidden> =>
   tryGen(() => {
     const user = $(authenticate(req));
     const post = $(fetchPost(postId));
     if (post.authorId !== user.id && !user.isAdmin) {
-      return err({ kind: "forbidden" as const });   // early exit, no nesting
+      return err({ kind: "forbidden" });   // early exit, no nesting
     }
     return ok(post);
   });
@@ -243,7 +245,7 @@ const authorizeEdit = (req: Request, postId: string) =>
 …and a `Result`-returning loop body that must bail on first failure:
 
 ```ts
-const applyMigrations = (db: Db, steps: readonly Migration[]) =>
+const applyMigrations = (db: Db, steps: readonly Migration[]): Result<Schema, MigrationError> =>
   tryGen(() => {
     let schema = $(currentSchema(db));
     for (const step of steps) {
@@ -253,7 +255,7 @@ const applyMigrations = (db: Db, steps: readonly Migration[]) =>
   });
 ```
 
-Use `yieldResult as $` for do-notation snippets in this repo. Both names are exported from the package index and `@onrails/result/try-gen`. The alias is intentionally local to `tryGen` blocks and mirrors Rust's `?` ergonomics without changing the rest of the railway API.
+Use `$` for do-notation snippets in this repo. `$` and its long name `yieldResult` are both exported from the package index and `@onrails/result/try-gen`. Keep `$` local to `tryGen` blocks. It mirrors Rust's `?` without changing the rest of the railway API.
 
 Never use `tryGen` with `await` or `ResultAsync`.
 

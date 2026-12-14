@@ -66,8 +66,8 @@ const render = (p: Part): ReactNode =>
 `_tag` unions (`@onrails/result`, `@onrails/maybe`):
 
 ```ts
-import { matchTag } from "@onrails/pattern/tag";
-import { isOk, type Result } from "@onrails/result";
+import { matchTag } from "@onrails/pattern";
+import type { Result } from "@onrails/result";
 
 const show = <T, E>(r: Result<T, E>) =>
   matchTag(r, {

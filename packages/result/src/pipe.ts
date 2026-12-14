@@ -28,7 +28,7 @@ export type MAX_STEPS = 12;
  * pipe(
  *   parseConfig(raw),
  *   map((cfg) => cfg.user),
- *   flatMap((u) => (u.name ? ok(u.name) : err({ kind: "missing" as const }))),
+ *   flatMap((u) => (u.name ? ok(u.name) : err({ kind: "missing" }))),
  * );
  * ```
  */
@@ -153,9 +153,9 @@ export function pipe(value: unknown, ...fns: ReadonlyArray<(x: unknown) => unkno
  * @example
  * ```ts
  * const parseUserName = flow(
- *   (raw: string) => parseConfig(raw),
+ *   parseConfig,
  *   map((cfg) => cfg.user),
- *   flatMap((u) => (u.name ? ok(u.name) : err({ kind: "missing" as const }))),
+ *   flatMap((u) => (u.name ? ok(u.name) : err({ kind: "missing" }))),
  * );
  *
  * parseUserName(raw); // Result<string, ParseError | { kind: "missing" }>
