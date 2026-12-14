@@ -143,8 +143,7 @@ Why point-free: the parser's *input* never appears in the definition. Reuse the 
 A typical service-layer flow chains sync validation with async IO.
 
 ```ts
-import { ok, err, pipe, flatMap, mapErr, tap, type Result } from "@onrails/result";
-import { asyncAfter, tryAsync } from "@onrails/result";
+import { asyncAfter, err, flatMap, mapErr, ok, pipe, tap, tryAsync, type Result } from "@onrails/result";
 
 type DbError = { kind: "db"; cause: unknown };
 type User = { id: string; active: boolean; cart: string[] };
@@ -156,7 +155,7 @@ declare const db: { orders: { insert: (row: { userId: string; items: string[] })
 const saveOrder = (rawJson: string) =>
   pipe(
     rawJson,
-    parseUser,                                                            // Result<User, ParseError | SchemaError>
+    parseUser,                                                            // Result<User, { kind: "parse" }>
     flatMap((u) => (u.active ? ok(u) : err({ kind: "inactive" }))),
     mapErr((e) => ({ kind: "input" as const, cause: e })),
     tap((u) => log.info({ msg: "validated", userId: u.id })),
@@ -176,10 +175,10 @@ const saveOrder = (rawJson: string) =>
 
 ## 3. Tagged-error unification across sources
 
-Three call sites return three error shapes. `mapErr` data-last unifies them into one app-level union.
+Three call sites return three error shapes. Tag each one where it is called, with `mapErr` inside a small `flow`; the composed pipeline then carries one app-level union and no step inspects another step's errors.
 
 ```ts
-import { pipe, flatMap, mapErr, type Result } from "@onrails/result";
+import { flatMap, flow, mapErr, type Result } from "@onrails/result";
 
 type AppError =
   | { kind: "auth";   reason: string }
@@ -193,20 +192,15 @@ declare const verifyToken: (token: string) => Result<Session, "expired" | "bad_s
 declare const fetchProfileSync: (s: Session) => Result<Profile, { status: number }>;
 declare const decodeProfile: (p: Profile) => Result<DTO, { field: string }>;
 
-const loadDashboard = (token: string) =>
-  pipe(
-    token,
-    verifyToken,                                                          // Result<Session, "expired" | "bad_sig">
-    mapErr((reason): AppError => ({ kind: "auth", reason })),
-    flatMap(fetchProfileSync),                                            // Result<Profile, { status: number }>
-    mapErr((e): AppError => ("status" in e ? { kind: "http", status: e.status } : e)),
-    flatMap(decodeProfile),                                               // Result<DTO, { field: string }>
-    mapErr((e): AppError => ("field" in e ? { kind: "decode", field: e.field } : e)),
-  );
-// Result<DTO, AppError>
+const authenticate = flow(verifyToken, mapErr((reason): AppError => ({ kind: "auth", reason })));
+const fetchProfile = flow(fetchProfileSync, mapErr(({ status }): AppError => ({ kind: "http", status })));
+const decode = flow(decodeProfile, mapErr(({ field }): AppError => ({ kind: "decode", field })));
+
+const loadDashboard = flow(authenticate, flatMap(fetchProfile), flatMap(decode));
+// (token: string) => Result<DTO, AppError>
 ```
 
-Every `mapErr` is a data-last partial — drops into `pipe` without a wrapping `(result)`.
+Each adapter knows only its own source's error shape, so adding a fourth source never touches the other three.
 
 ---
 
@@ -215,30 +209,24 @@ Every `mapErr` is a data-last partial — drops into `pipe` without a wrapping `
 When "missing" becomes a domain failure at a specific boundary.
 
 ```ts
-import { flow } from "@onrails/result/pipe";
-import { map } from "@onrails/result";
-import { fromNullable } from "@onrails/maybe";
-import { toResult } from "@onrails/maybe/interop";
+import { find } from "@onrails/maybe";
+import { nullableToResult, toResult } from "@onrails/maybe/interop";
 
 type RowMissing = { kind: "not_found"; id: string };
 type User = { id: string; name: string };
 type Order = { id: string; total: number };
-declare const userCache: Map<string, User>;
+declare const users: readonly User[];
 declare const orderCache: Map<string, Order>;
 
-const requireRow = <T>(loader: (id: string) => T | null | undefined) =>
-  flow(
-    (id: string) =>
-      toResult(
-        fromNullable(loader(id)),
-        (): RowMissing => ({ kind: "not_found", id }),
-      ),
-    map((row: T) => ({ ...row, loadedAt: Date.now() })),
-  );
+// Already holding a Maybe: cross with `toResult`.
+const requireUser = (id: string) =>
+  toResult(find(users, (u) => u.id === id), (): RowMissing => ({ kind: "not_found", id }));
+// (id: string) => Result<User, RowMissing>
 
-const requireUser = requireRow((id) => userCache.get(id));
-const requireOrder = requireRow((id) => orderCache.get(id));
-// (id: string) => Result<User & { loadedAt: number }, RowMissing>
+// Holding a nullable: `nullableToResult` skips the Maybe hop.
+const requireOrder = (id: string) =>
+  nullableToResult(orderCache.get(id), (): RowMissing => ({ kind: "not_found", id }));
+// (id: string) => Result<Order, RowMissing>
 ```
 
 `Maybe` models expected absence; `toResult` is the explicit boundary where absence converts to a typed domain failure.
@@ -250,32 +238,29 @@ const requireOrder = requireRow((id) => orderCache.get(id));
 Three independent async loads overlap in wall-clock time; downstream `.map` reshapes the tuple.
 
 ```ts
-import { pipe, ResultAsync } from "@onrails/result";
+import { ResultAsync } from "@onrails/result";
 
 type ProfileError = { kind: "profile"; cause: unknown };
 type MetricsError = { kind: "metrics"; cause: unknown };
 type Profile = { name: string };
 type Metrics = { score: number };
 type Flags = { enabled: string[] };
+type Summary = { userId: string; name: string; score: number; features: string[] };
 declare const loadProfile: (id: string) => ResultAsync<Profile, ProfileError>;
 declare const loadRecentMetrics: (id: string) => ResultAsync<Metrics, MetricsError>;
 declare const loadFeatureFlags: (id: string) => ResultAsync<Flags, never>;
 
 const buildSummary = (userId: string) =>
-  pipe(
-    ResultAsync.combineTupleParallel([
-      loadProfile(userId),                                                // ResultAsync<Profile, ProfileError>
-      loadRecentMetrics(userId),                                          // ResultAsync<Metrics, MetricsError>
-      loadFeatureFlags(userId),                                           // ResultAsync<Flags,   never>
-    ]),
-    (combined) =>
-      combined.map(([profile, metrics, flags]) => ({
-        userId,
-        name: profile.name,
-        score: metrics.score,
-        features: flags.enabled,
-      })),
-  );
+  ResultAsync.combineTupleParallel([
+    loadProfile(userId),                                                  // ResultAsync<Profile, ProfileError>
+    loadRecentMetrics(userId),                                            // ResultAsync<Metrics, MetricsError>
+    loadFeatureFlags(userId),                                             // ResultAsync<Flags,   never>
+  ]).map(([profile, metrics, flags]): Summary => ({
+    userId,
+    name: profile.name,
+    score: metrics.score,
+    features: flags.enabled,
+  }));
 // ResultAsync<Summary, ProfileError | MetricsError>
 ```
 
@@ -283,46 +268,42 @@ const buildSummary = (userId: string) =>
 
 ---
 
-## 6. Reusable validator ladder via `flow` + `recover`
+## 6. Reusable validator ladder via `flow` + `mapErr`
 
-Compose validators data-last; `recover` re-tags or rescues specific error kinds.
+Compose validators data-last; a final `mapErr` re-tags the error kinds callers should see.
 
 ```ts
 import { flow } from "@onrails/result/pipe";
-import { flatMap, recover, ok, err, type Result } from "@onrails/result";
+import { err, flatMap, mapErr, ok, type Result } from "@onrails/result";
 
 type LengthError = { kind: "len"; min: number };
 type CharsError  = { kind: "chars"; bad: string };
 type TooShortError = { kind: "too_short"; min: number };
 
-const requireMin = (min: number) => (s: string) =>
+const requireMin = (min: number) => (s: string): Result<string, LengthError> =>
   s.length >= min ? ok(s) : err({ kind: "len", min });
 
-const requireAscii = (s: string) =>
+const requireAscii = (s: string): Result<string, CharsError> =>
   /^[\x20-\x7e]*$/.test(s) ? ok(s) : err({ kind: "chars", bad: s });
 
 const validateUsername = flow(
-  (raw: string) => ok(raw.trim()),
-  flatMap(requireMin(3)),
+  (raw: string) => requireMin(3)(raw.trim()),
   flatMap(requireAscii),
-  recover(
-    (e: LengthError | CharsError): Result<string, TooShortError | CharsError> =>
-      e.kind === "len" ? err({ kind: "too_short", min: e.min }) : err(e),
-  ),
+  mapErr((e): TooShortError | CharsError => (e.kind === "len" ? { kind: "too_short", min: e.min } : e)),
 );
 // (raw: string) => Result<string, TooShortError | CharsError>
 ```
 
-`requireMin(3)` is a curried factory — `flow` strings it into the pipeline alongside `requireAscii`. None of the inner steps mention the value.
+`requireMin(3)` is a curried factory — `flow` strings it into the pipeline alongside `requireAscii`. Re-tagging stays on the error track, so it is `mapErr`; reach for `recover` only when a failure can turn back into a value (recipes [8](#8-conditional-recovery-with-recover-handle-some-kinds-propagate-the-rest) and [9](#9-pure-error-unification-no-lookback-recover)).
 
 ---
 
 ## 7. `tryGen` escape hatch for branchy logic
 
-When a single value gets consumed multiple times in branchy logic, point-free flatMap chains get awkward. Drop into `tryGen` and rejoin the pipe.
+When intermediate values are reused and a branch depends on them, a `flatMap` chain gets awkward. Drop into `tryGen` for that one step and stay in the pipe.
 
 ```ts
-import { ok, pipe, mapErr, type Result } from "@onrails/result";
+import { err, flatMap, mapErr, ok, pipe, type Result } from "@onrails/result";
 import { tryGen, $ } from "@onrails/result/try-gen";
 
 type User = { id: string };
@@ -335,13 +316,14 @@ const ingest = (raw: string) =>
   pipe(
     raw,
     parseUser,
-    (validated) =>
+    flatMap((user) =>
       tryGen(() => {
-        const user = $(validated);                   // unwrap or short-circuit
-        const enriched = $(enrichWithAcl(user));
-        const persisted = $(persistSync(enriched));
-        return ok({ user: persisted, at: Date.now() });
+        const acl = $(enrichWithAcl(user));                  // unwrap or short-circuit
+        if (acl.roles.includes("banned")) return err({ kind: "banned" as const, id: user.id });
+        const saved = $(persistSync(acl));
+        return ok({ user: saved, admin: acl.roles.includes("admin") });
       }),
+    ),
     mapErr((e) => ({ kind: "ingest" as const, cause: e })),
   );
 ```
@@ -351,11 +333,11 @@ const ingest = (raw: string) =>
 - Conditional branching makes the `flatMap` chain feel inverted.
 - You want `?`-style early returns without method-chaining.
 
-Use `pipe` everywhere else — it composes better and reads top-to-bottom.
+Use `pipe` everywhere else — it composes better and reads top-to-bottom. A linear chain (each value used once, no branch) belongs in `flow(parseUser, flatMap(enrichWithAcl), flatMap(persistSync))`, not in `tryGen`.
 
 ---
 
-## 8. Conditional recovery with `recover` + targeted re-throw
+## 8. Conditional recovery with `recover`: handle some kinds, propagate the rest
 
 `recover` is the error-track bind. Recover only the kinds you can handle; pass the rest through.
 
@@ -427,20 +409,20 @@ declare const emptyBody: Body;
 
 type FetchConfig = {
   readonly fallback?: Body;
-  readonly rethrow: (e: FetchError) => boolean;
+  readonly propagate: (e: FetchError) => boolean;
 };
 
 const fetchWith = (cfg: FetchConfig) =>
   flow(
     fetchSync,
     recover((e: FetchError) =>
-      cfg.rethrow(e) || !cfg.fallback ? err(e) : ok(cfg.fallback),
+      cfg.propagate(e) || !cfg.fallback ? err(e) : ok(cfg.fallback),
     ),
     map((body: Body) => body.byteLength),
   );
 
-const fetchOrEmpty   = fetchWith({ fallback: emptyBody, rethrow: (e) => e.kind === "fatal" });
-const fetchOrThrow   = fetchWith({ rethrow: () => true });
+const fetchOrEmpty = fetchWith({ fallback: emptyBody, propagate: (e) => e.kind === "fatal" });
+const fetchStrict  = fetchWith({ propagate: () => true });
 // both: (url: string) => Result<number, FetchError>
 ```
 
@@ -482,10 +464,11 @@ Each sub-flow has a clear purpose; the top-level `ingest` reads as a sentence. E
 
 ## 12. Async pipelines via `ResultAsync` composition
 
-When composing functions that return `ResultAsync` values, `flow` chains them by wrapping the async transforms in arrow functions. The resulting pipeline remains point-free over the input.
+`@onrails/result/async` holds data-last twins of the `ResultAsync` methods, so an async pipeline composes with `flow` the same way a sync one does.
 
 ```ts
 import { flow } from "@onrails/result/pipe";
+import * as RA from "@onrails/result/async";
 import { type ResultAsync } from "@onrails/result";
 
 type Profile = { id: string; name: string };
@@ -498,14 +481,12 @@ declare const formatSummary: (p: Profile, m: Metrics) => Summary;
 
 const loadSummary = flow(
   fetchProfile,
-  (ra) => ra.flatMap((profile) => 
-    fetchMetrics(profile).map((metrics) => formatSummary(profile, metrics))
-  ),
+  RA.flatMap((profile: Profile) => fetchMetrics(profile).map((metrics) => formatSummary(profile, metrics))),
 );
 // (id: string) => ResultAsync<Summary, Error>
 ```
 
-The middle step can't go point-free: `profile` is reused across both the `flatMap` and the inner `map`. When a value is referenced by two or more async steps, this nested-closure shape is the cost of staying in `flow`. If it gets deeper, drop to the [`tryGen` escape hatch](#7-trygen-escape-hatch-for-branchy-logic) (Tier 3) and rejoin the pipe.
+`profile` is reused after `fetchMetrics`, so that step keeps one closure. When more steps need earlier values, switch to the [`Railway` builder](#13-railway-workflow-pipelines-named-context-builder): each value gets a name in the context instead of a nesting level.
 
 ---
 
@@ -627,6 +608,34 @@ const all = combine(parsed());   // Result<Row[], ParseError>: stops reading at 
 
 
 `combine` and `allOk` stop pulling at the first `Err`; `find` and `head` stop at the first hit. `last` walks the whole iterable unless it is an array.
+
+---
+
+## 17. Report every failure, not just the first (`validateAll` / `validateTuple`)
+
+`combine` stops at the first `Err`, which suits a pipeline. A form needs every problem at once, so the user can fix them all in one pass. `validateTuple` runs every check, keeps the `Ok` tuple shape, and collects every failure.
+
+```ts
+import { err, ok, validateTuple, type Result } from "@onrails/result";
+
+type FieldError = { field: string; message: string };
+type Signup = { email: string; age: number; name: string };
+
+const email = (raw: string): Result<string, FieldError> =>
+  raw.includes("@") ? ok(raw) : err({ field: "email", message: "must contain @" });
+const age = (raw: string): Result<number, FieldError> =>
+  /^\d+$/.test(raw) ? ok(Number(raw)) : err({ field: "age", message: "must be a number" });
+const name = (raw: string): Result<string, FieldError> =>
+  raw.trim() ? ok(raw.trim()) : err({ field: "name", message: "required" });
+
+const parseSignup = (form: Record<"email" | "age" | "name", string>) =>
+  validateTuple([email(form.email), age(form.age), name(form.name)]).map(
+    ([email, age, name]): Signup => ({ email, age, name }),
+  );
+// Result<Signup, readonly FieldError[]>
+```
+
+`validateAll` is the same for a homogeneous iterable. Pass a `combineErrors` function to either one to fold the failures into a single `E` instead of an array.
 
 ---
 

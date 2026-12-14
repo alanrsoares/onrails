@@ -20,6 +20,8 @@ const DOCS = ["packages/result/RECIPES.md"];
 
 const PATHS = {
   "@onrails/result": ["packages/result/src/index.ts"],
+  // the published ./async subpath is async-fns, not src/async.ts
+  "@onrails/result/async": ["packages/result/src/async-fns.ts"],
   "@onrails/result/*": ["packages/result/src/*"],
   "@onrails/maybe": ["packages/maybe/src/index.ts"],
   "@onrails/maybe/*": ["packages/maybe/src/*"],
