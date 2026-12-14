@@ -385,6 +385,38 @@ describe("tryGen types", () => {
     expectType<Result<number, never>>(withName);
     expectType<Result<number, never>>(withAlias);
   });
+
+  type User = { id: string };
+  type Post = { authorId: string };
+  const authenticate = (): Result<User, { kind: "unauthenticated" }> => ok({ id: "u" });
+  const fetchPost = (): Result<Post, { kind: "not_found" }> => ok({ authorId: "u" });
+
+  it("generator form unions every $ error with the returned ones (#133)", () => {
+    const r = tryGen(function* ($) {
+      const user = yield* $(authenticate());
+      const post = yield* $(fetchPost());
+      expectType<TypeEqual<typeof user, User>>(true);
+      if (post.authorId !== user.id) return err({ kind: "unauthorized" as const });
+      return ok(post);
+    });
+    expectType<
+      TypeEqual<
+        typeof r,
+        Result<
+          Post,
+          { kind: "unauthenticated" } | { kind: "not_found" } | { readonly kind: "unauthorized" }
+        >
+      >
+    >(true);
+  });
+
+  it("generator form with no $ keeps the returned types", () => {
+    // biome-ignore lint/correctness/useYield: a block that never short-circuits is valid
+    const r = tryGen(function* () {
+      return ok(1);
+    });
+    expectType<TypeEqual<typeof r, Result<1, never>>>(true);
+  });
 });
 
 describe("sequence types", () => {

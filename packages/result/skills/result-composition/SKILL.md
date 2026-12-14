@@ -204,22 +204,22 @@ Decide via the closure ladder above: any step that looks back at the original in
 
 ### 3. Point-free where a step needs the same value three times
 
-When one intermediate value is referenced multiple times in branchy logic, `flatMap` chains start carrying ambient state and reading inverted. Drop into `tryGen` — `$(result)` unwraps the Ok value or short-circuits the whole block with the first Err (Rust's `?` for sync code).
+When one intermediate value is referenced multiple times in branchy logic, `flatMap` chains start carrying ambient state and reading inverted. Drop into `tryGen` — `yield* $(result)` unwraps the Ok value or short-circuits the whole block with the first Err (Rust's `?` for sync code).
 
-`$` short-circuits by throwing, so `tryGen` infers `E` only from the values you `return`. Annotate the return type with every error that the `$` steps can produce.
+`tryGen` hands the block a `$`: `yield* $(r)` unwraps `Ok` or short-circuits, and adds its error type to the inferred `E`. No annotation is needed. (The older arrow form, `tryGen(() => $(r))`, infers `E` only from returned values; annotate it.)
 
 ```ts
-import { tryGen, $ } from "@onrails/result/try-gen";
+import { tryGen } from "@onrails/result/try-gen";
 ```
 
 **a) Reuse plus a branch — a named `tryGen` step inside `flow`.** `user` and `acl` are both read after a guard; the point-free version would nest a closure per value.
 
 ```ts
 const admit = (user: User): Result<{ user: AclUser; admin: boolean }, AclError | DbError | Banned> =>
-  tryGen(() => {
-    const acl = $(enrichWithAcl(user));        // unwrap or short-circuit
+  tryGen(function* ($) {
+    const acl = yield* $(enrichWithAcl(user));        // unwrap or short-circuit
     if (acl.roles.includes("banned")) return err({ kind: "banned", id: user.id });
-    const saved = $(persistSync(acl));
+    const saved = yield* $(persistSync(acl));
     return ok({ user: saved, admin: acl.roles.includes("admin") });
   });
 
@@ -232,9 +232,9 @@ A linear chain with no reuse and no branch stays in `flow(parseUser, flatMap(enr
 
 ```ts
 const authorize = (req: Request, postId: string): Result<Post, AuthError | FetchError | Forbidden> =>
-  tryGen(() => {
-    const user = $(authenticate(req));
-    const post = $(fetchPost(postId));
+  tryGen(function* ($) {
+    const user = yield* $(authenticate(req));
+    const post = yield* $(fetchPost(postId));
     if (post.authorId !== user.id && !user.isAdmin) {
       return err({ kind: "forbidden" });   // early exit, no nesting
     }
@@ -242,13 +242,13 @@ const authorize = (req: Request, postId: string): Result<Post, AuthError | Fetch
   });
 ```
 
-**c) Conditional unwrap — `$` inside a branch.** Only the taken branch unwraps. The annotation names the errors of both branches.
+**c) Conditional unwrap — `$` inside a branch.** Only the taken branch unwraps. The inferred `E` includes the errors of both branches.
 
 ```ts
 const resolve = (raw: string, opts: { strict: boolean }): Result<NamedConfig, ParseError | Missing> =>
-  tryGen(() => {
-    const cfg = $(parseConfig(raw));
-    const name = cfg.name ?? (opts.strict ? $(err({ kind: "missing" })) : "anon");
+  tryGen(function* ($) {
+    const cfg = yield* $(parseConfig(raw));
+    const name = cfg.name ?? (opts.strict ? yield* $(err({ kind: "missing" })) : "anon");
     return ok({ ...cfg, name });
   });
 ```
@@ -257,10 +257,10 @@ const resolve = (raw: string, opts: { strict: boolean }): Result<NamedConfig, Pa
 
 ```ts
 const applyAll = (state: State, steps: readonly Step[]): Result<State, StepError> =>
-  tryGen(() => {
+  tryGen(function* ($) {
     let acc = state;
     for (const step of steps) {
-      acc = $(applyStep(acc, step));   // first Err aborts the loop + the block
+      acc = yield* $(applyStep(acc, step));   // first Err aborts the loop + the block
     }
     return ok(acc);
   });

@@ -18,7 +18,7 @@ function none<T = never>(): Maybe<T>
 #### Example
 
 ```ts
-const cached: Maybe<User> = cache.has(id) ? some(cache.get(id)) : none();
+const cached: Maybe<User> = cache.has(id) ? fromNullable(cache.get(id)) : none();
 ```
 
 <hr className="my-8 border-neutral-200 dark:border-neutral-800" />
@@ -98,6 +98,34 @@ function at(index: number): <T>(items: readonly T[]) => Maybe<T>
 at(["a", "b"], -1);   // Some("b")
 at(["a", "b"], 5);    // None
 pipe(rows, at(0));    // curried
+```
+
+<hr className="my-8 border-neutral-200 dark:border-neutral-800" />
+
+### filter <span className="inline-flex items-center rounded-full border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400 text-xs font-semibold px-2.5 py-0.5 font-medium ml-2 align-middle">ƒ</span>
+
+Keep a `Some` only when `pred` holds; otherwise `None`. `None` passes
+through. A type-guard predicate narrows the result. Dual-form.
+
+```typescript
+function filter<T, S extends T>(maybe: Maybe<T>, pred: (value: T) => value is S): Maybe<S>
+function filter<T>(maybe: Maybe<T>, pred: (value: T) => boolean): Maybe<T>
+function filter<T, S extends T>(pred: (value: T) => value is S): (maybe: Maybe<T>) => Maybe<S>
+function filter<T>(pred: (value: T) => boolean): (maybe: Maybe<T>) => Maybe<T>
+```
+
+#### Parameters
+
+| Parameter | Type | Description |
+|---|---|---|
+| `maybe` | `Maybe<T>` |  |
+| `pred` | `(value: T) => value is S` |  |
+
+#### Example
+
+```ts
+filter(some(4), (n) => n > 3);                          // Some(4)
+filter(fromNullable(user), (u): u is Admin => u.admin); // Maybe<Admin>
 ```
 
 <hr className="my-8 border-neutral-200 dark:border-neutral-800" />
@@ -344,6 +372,11 @@ export interface MaybeMethods<T> {
   tap(fn: (value: T) => void): Maybe<T>;
   /** Observe `None`, pass the maybe through. */
   tapNone(fn: () => void): Maybe<T>;
+  /** On `None`, run the fallback; `Some` passes through. */
+  orElse<U>(fn: () => Maybe<U>): Maybe<T | U>;
+  /** Keep `Some` only when `pred` holds; a type guard narrows `T`. */
+  filter<S extends T>(pred: (value: T) => value is S): Maybe<S>;
+  filter(pred: (value: T) => boolean): Maybe<T>;
 }
 ```
 
@@ -369,6 +402,32 @@ function of<T>(value: T): Maybe<T>
 
 ```ts
 const m = of(1);   // Maybe<number> — identical to some(1)
+```
+
+<hr className="my-8 border-neutral-200 dark:border-neutral-800" />
+
+### orElse <span className="inline-flex items-center rounded-full border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400 text-xs font-semibold px-2.5 py-0.5 font-medium ml-2 align-middle">ƒ</span>
+
+Run a fallback on `None`; `Some` passes through and the fallback does not
+run. Chains lookups. Dual-form.
+
+```typescript
+function orElse<T, U>(maybe: Maybe<T>, fn: () => Maybe<U>): Maybe<T | U>
+function orElse<U>(fn: () => Maybe<U>): <T>(maybe: Maybe<T>) => Maybe<U | T>
+```
+
+#### Parameters
+
+| Parameter | Type | Description |
+|---|---|---|
+| `maybe` | `Maybe<T>` |  |
+| `fn` | `() => Maybe<U>` |  |
+
+#### Example
+
+```ts
+orElse(fromCache(id), () => fromDisk(id));      // data-first
+pipe(fromCache(id), orElse(() => fromDisk(id))); // curried
 ```
 
 <hr className="my-8 border-neutral-200 dark:border-neutral-800" />

@@ -240,18 +240,23 @@ expect(unwrapOk(parseConfig(raw))).toEqual(expected);
 
 ## `tryGen` — sync `?`
 
-For short linear sync code:
+For short linear sync code. The block is a generator that receives `$`; each
+`yield* $(r)` unwraps `Ok` or short-circuits, and adds its error type to `E`:
 
 ```ts
-import { $, ok, tryGen, type Result } from "@onrails/result";
+import { ok, tryGen } from "@onrails/result";
 
-// `$` errors are not inferred into E, so annotate the return type.
-const out: Result<number, AError | BError> = tryGen(() => {
-  const a = $(parseA());
-  const b = $(parseB());
+const out = tryGen(function* ($) {
+  const a = yield* $(parseA());
+  const b = yield* $(parseB());
   return ok(a + b);
 });
+// Result<number, AError | BError>
 ```
+
+The older arrow form, `tryGen(() => { const a = $(parseA()); ... })` with the
+imported `$`, still works. It infers `E` only from the values you `return`, so
+annotate its return type.
 
 Use `ResultAsync.combineTuple` (or `ResultAsync.combineTupleParallel` when branches should overlap) when combining heterogeneous async results and destructuring the result:
 
@@ -448,7 +453,7 @@ import { ResultAsync, Result, ok, err, okAsync, errAsync } from "@onrails/result
 | `r._unsafeUnwrap()` | `unwrapOk(r)` | assertion tier |
 | `Result.fromThrowable(f, h)` | `fromThrowable(f, h)` | |
 | `Result.combine` / `combineWithAllErrors` | `combineTuple` / `validateTuple` | |
-| `safeTry(function* () { ... })` | `tryGen(() => { ... })` | `yield* r.safeUnwrap()` becomes `$(r)`; `tryGen` is sync, use `ResultAsync` chains for async bodies |
+| `safeTry(function* () { ... })` | `tryGen(function* ($) { ... })` | `yield* r.safeUnwrap()` becomes `yield* $(r)`; `tryGen` is sync, use `ResultAsync` chains for async bodies |
 | `ok(1) instanceof Ok` | `isOk(r)` | |
 
 - Treat the compat surface as a migration step, not the destination — once a package migrates, switch its imports to `@onrails/result`.
