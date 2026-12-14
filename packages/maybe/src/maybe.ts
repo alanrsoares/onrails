@@ -41,6 +41,11 @@ export interface MaybeMethods<T> {
   tap(fn: (value: T) => void): Maybe<T>;
   /** Observe `None`, pass the maybe through. */
   tapNone(fn: () => void): Maybe<T>;
+  /** On `None`, run the fallback; `Some` passes through. */
+  orElse<U>(fn: () => Maybe<U>): Maybe<T | U>;
+  /** Keep `Some` only when `pred` holds; a type guard narrows `T`. */
+  filter<S extends T>(pred: (value: T) => value is S): Maybe<S>;
+  filter(pred: (value: T) => boolean): Maybe<T>;
 }
 
 /** The `Some` branch of a {@link Maybe} — a present value tagged `"Some"`. */
@@ -414,6 +419,44 @@ export const tapNone: {
   <T>(maybe: Maybe<T>, fn: () => void): Maybe<T>;
   <T>(fn: () => void): (maybe: Maybe<T>) => Maybe<T>;
 } = dual(2, tapNoneImpl);
+
+const orElseImpl = <T, U>(maybe: Maybe<T>, fn: () => Maybe<U>): Maybe<T | U> =>
+  isSome(maybe) ? maybe : fn();
+
+/**
+ * Run a fallback on `None`; `Some` passes through and the fallback does not
+ * run. Chains lookups. Dual-form.
+ *
+ * @example
+ * ```ts
+ * orElse(fromCache(id), () => fromDisk(id));      // data-first
+ * pipe(fromCache(id), orElse(() => fromDisk(id))); // curried
+ * ```
+ */
+export const orElse: {
+  <T, U>(maybe: Maybe<T>, fn: () => Maybe<U>): Maybe<T | U>;
+  <U>(fn: () => Maybe<U>): <T>(maybe: Maybe<T>) => Maybe<T | U>;
+} = dual(2, orElseImpl);
+
+const filterImpl = <T>(maybe: Maybe<T>, pred: (value: T) => boolean): Maybe<T> =>
+  isSome(maybe) && !pred(maybe.value) ? none<T>() : maybe;
+
+/**
+ * Keep a `Some` only when `pred` holds; otherwise `None`. `None` passes
+ * through. A type-guard predicate narrows the result. Dual-form.
+ *
+ * @example
+ * ```ts
+ * filter(some(4), (n) => n > 3);                          // Some(4)
+ * filter(fromNullable(user), (u): u is Admin => u.admin); // Maybe<Admin>
+ * ```
+ */
+export const filter: {
+  <T, S extends T>(maybe: Maybe<T>, pred: (value: T) => value is S): Maybe<S>;
+  <T>(maybe: Maybe<T>, pred: (value: T) => boolean): Maybe<T>;
+  <T, S extends T>(pred: (value: T) => value is S): (maybe: Maybe<T>) => Maybe<S>;
+  <T>(pred: (value: T) => boolean): (maybe: Maybe<T>) => Maybe<T>;
+} = dual(2, filterImpl);
 
 const printPayload = (payload: unknown): string => {
   try {

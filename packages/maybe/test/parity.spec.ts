@@ -8,7 +8,8 @@ import * as core from "../src/maybe.js";
  * fluent wrapper mirrors; the reverse guard fails when fluent grows an
  * undeclared member. Constructors (some/none/fromNullable/optional),
  * guards (isSome/isNone), iterable ops (compact/compactMap/head/last/at/find) and the
- * assertion-tier unwrap are deliberately core-only.
+ * assertion-tier unwrap are deliberately core-only. orElse/filter are
+ * prototype methods but not fluent ones: the fluent subpath is frozen.
  */
 const TABLE = [
   { label: "map", core: "map", fluent: ["map"] },
@@ -17,6 +18,8 @@ const TABLE = [
   { label: "tapNone", core: "tapNone", fluent: ["tapNone"] },
   { label: "match", core: "match", fluent: ["match"] },
   { label: "unwrapOr", core: "unwrapOr", fluent: ["unwrapOr"] },
+  { label: "orElse", core: "orElse", fluent: [] },
+  { label: "filter", core: "filter", fluent: [] },
   // FL pure — of aliases some; core-only (constructors don't chain)
   { label: "of", core: "of", fluent: [] },
   // debug printer — free fn on core, terminal on the fluent wrapper
@@ -53,7 +56,17 @@ describe("parity: alias pairs agree on a sample", () => {
 });
 
 // Every prototype method must mirror a core module function of the same name.
-const PROTO_METHODS = ["andThen", "flatMap", "map", "match", "tap", "tapNone", "unwrapOr"] as const;
+const PROTO_METHODS = [
+  "andThen",
+  "filter",
+  "flatMap",
+  "map",
+  "match",
+  "orElse",
+  "tap",
+  "tapNone",
+  "unwrapOr",
+] as const;
 
 const protoMembers = (o: object): string[] =>
   Object.getOwnPropertyNames(Object.getPrototypeOf(o))

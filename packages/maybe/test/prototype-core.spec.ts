@@ -1,9 +1,31 @@
 import { describe, expect, it } from "bun:test";
 import * as fc from "fast-check";
-import { flatMap, Maybe, map, match, none, some, tap, tapNone, unwrapOr } from "../src/index.js";
+import {
+  filter,
+  flatMap,
+  Maybe,
+  map,
+  match,
+  none,
+  orElse,
+  some,
+  tap,
+  tapNone,
+  unwrapOr,
+} from "../src/index.js";
 import { arbFn, arbMaybe } from "./helpers/arbitraries.js";
 
-const METHODS = ["map", "flatMap", "andThen", "match", "unwrapOr", "tap", "tapNone"] as const;
+const METHODS = [
+  "map",
+  "flatMap",
+  "andThen",
+  "match",
+  "unwrapOr",
+  "tap",
+  "tapNone",
+  "orElse",
+  "filter",
+] as const;
 
 const toData = <T>(m: Maybe<T>) =>
   m._tag === "Some" ? { _tag: "Some", value: m.value } : { _tag: "None" };
@@ -38,6 +60,15 @@ describe("prototype core: methods agree with the module functions", () => {
         expect(toData(m.andThen((n) => some(f(n))))).toEqual(toData(flatMap(m, (n) => some(f(n)))));
         expect(m.match(f, () => 0)).toBe(match(m, f, () => 0));
         expect(m.unwrapOr(-1)).toBe(unwrapOr(m, -1));
+      }),
+    );
+  });
+
+  it("orElse / filter", () => {
+    fc.assert(
+      fc.property(arbMaybe, arbMaybe, fc.func(fc.boolean()), (m, fallback, pred) => {
+        expect(toData(m.orElse(() => fallback))).toEqual(toData(orElse(m, () => fallback)));
+        expect(toData(m.filter(pred))).toEqual(toData(filter(m, pred)));
       }),
     );
   });

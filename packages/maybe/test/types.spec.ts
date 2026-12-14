@@ -2,6 +2,7 @@ import { describe, it } from "bun:test";
 import { expectType, type TypeEqual } from "ts-expect";
 import {
   type andThen,
+  filter,
   find,
   flatMap,
   fromNullable,
@@ -10,6 +11,7 @@ import {
   map,
   match,
   none,
+  orElse,
   some,
   tap,
   unwrapOr,
@@ -117,5 +119,41 @@ describe("iterable lookups", () => {
   it("head reads the iterable element type", () => {
     const m = head(new Set(["a"]));
     expectType<TypeEqual<typeof m, Maybe<string>>>(true);
+  });
+});
+
+describe("orElse / filter types", () => {
+  type Click = { type: "click"; x: number };
+  type Key = { type: "key"; key: string };
+  const ev = some<Click | Key>({ type: "key", key: "a" });
+
+  it("orElse widens to T | U", () => {
+    const m = orElse(some(1), () => some("a"));
+    expectType<TypeEqual<typeof m, Maybe<number | string>>>(true);
+  });
+
+  it("curried orElse widens to T | U", () => {
+    const m = orElse(() => some("a"))(some(1));
+    expectType<TypeEqual<typeof m, Maybe<number | string>>>(true);
+  });
+
+  it("orElse method with the same type stays T", () => {
+    const m = some(1).orElse(() => none());
+    expectType<TypeEqual<typeof m, Maybe<number>>>(true);
+  });
+
+  it("filter with a type guard narrows (fn, curried, method)", () => {
+    const isKey = (e: Click | Key): e is Key => e.type === "key";
+    const a = filter(ev, isKey);
+    const b = filter(isKey)(ev);
+    const c = ev.filter(isKey);
+    expectType<TypeEqual<typeof a, Maybe<Key>>>(true);
+    expectType<TypeEqual<typeof b, Maybe<Key>>>(true);
+    expectType<TypeEqual<typeof c, Maybe<Key>>>(true);
+  });
+
+  it("filter with a boolean predicate keeps T", () => {
+    const m = ev.filter((e) => e.type.length > 3);
+    expectType<TypeEqual<typeof m, Maybe<Click | Key>>>(true);
   });
 });
