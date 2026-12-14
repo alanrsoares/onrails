@@ -45,6 +45,18 @@ describe("ResultAsync: construction", () => {
     const r2 = await errAsync<number, string>("nope");
     expect(r2).toEqual(err("nope"));
   });
+
+  it("never stays pending, through transforms too", async () => {
+    const timeout = new Promise<"pending">((resolve) => setTimeout(() => resolve("pending"), 20));
+    const ra = ResultAsync.never<number, string>();
+    const settled = await Promise.race([
+      ra.resolve(),
+      ra.map((n) => n + 1).resolve(),
+      ra.mapErr((e) => e.length).resolve(),
+      timeout,
+    ]);
+    expect(settled).toBe("pending");
+  });
 });
 
 describe("tryAsync function form", () => {
