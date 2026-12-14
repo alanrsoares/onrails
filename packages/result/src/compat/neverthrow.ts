@@ -1,4 +1,4 @@
-/** @deprecated Migration shim — prefer `@onrails/result` and `@onrails/result/fluent`. */
+/** @deprecated Migration shim — prefer `@onrails/result`. */
 import { ResultAsync as CoreResultAsync } from "../async.js";
 import { combineTuple, validateAll } from "../collections.js";
 import { mkErr as coreErr, mkOk as coreOk } from "../internal/ctor.js";

@@ -6,6 +6,7 @@ import { rewriteCompatImportsToNative } from "./imports.js";
 import { rewriteCarrierLiterals } from "./literals.js";
 import { tersify } from "./tersify.js";
 import type { ComputedChange, FileChange, Mode, ModeStrategy, Warning } from "./types.js";
+import { collectFluentWarnings, rewriteFluentChains } from "./unfluent.js";
 import {
   collectNativeMigrationWarnings,
   collectUnsupportedCompatImportWarnings,
@@ -50,6 +51,13 @@ const MODES: Record<Mode, ModeStrategy> = {
     transform: rewriteCarrierLiterals,
     warnings: () => [],
     countAfter: () => 0,
+  },
+  fluent: {
+    countBefore: (src) => countOccurrences(src, "/fluent"),
+    earlyExit: (_src, before) => before === 0,
+    transform: rewriteFluentChains,
+    warnings: collectFluentWarnings,
+    countAfter: (next) => countOccurrences(next, "/fluent"),
   },
 };
 

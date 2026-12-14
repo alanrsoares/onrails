@@ -81,7 +81,7 @@ To keep codebases readable and consistent, follow the four-tier guideline when c
 | **3** | branchy, value reused | `tryGen` escape hatch |
 | **4** | 4+ named steps, mixed IO | `Railway` builder |
 
-`/fluent` is app-edge sugar only — never in library or service internals — and it's a bracket, not a value: `fluent(data)` opens, a terminal (`toResult`/`toMaybe`/`toString`/`match`/`unwrapOr`) closes it within the same expression. The wrapper is a closure over data, not data itself, so it can never be returned, exported, stored on a field, or passed to a serialize/`postMessage`/cache call — `@onrails/eslint-plugin` and `@onrails/biome-plugin` both flag those escapes via `fluent-stays-local`. For examples illustrating Tier 1-4 usage patterns, see [`packages/result/RECIPES.md`](./packages/result/RECIPES.md).
+For dot-style chains, call the methods on the carrier: `r.map(f).match(onOk, onErr)`. The `/fluent` subpaths are deprecated and are removed in the next major; `onrails-codemod <dir> --fluent` rewrites `fluent(r).map(f).toResult()` to `r.map(f)`. For examples illustrating Tier 1-4 usage patterns, see [`packages/result/RECIPES.md`](./packages/result/RECIPES.md).
 
 ## Agent skills
 

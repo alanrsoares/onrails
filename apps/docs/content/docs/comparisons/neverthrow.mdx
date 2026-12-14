@@ -77,12 +77,10 @@ const status = createUser(raw).match(
 );
 ```
 
-Prefer dots? onrails has an opt-in fluent wrapper too:
+Prefer dots? Every onrails `Result` has the same methods:
 
 ```ts
-import { fluent } from "@onrails/result/fluent";
-
-fluent(parseJson(raw)).andThen(validate).map(normalize).match(onOk, onErr);
+parseJson(raw).andThen(validate).map(normalize).match(onOk, onErr);
 ```
 
 ## Key differences
@@ -177,5 +175,5 @@ the committed snapshot. Prefer core carriers over the compat shim on hot paths.
 
 - You want a **tagged-union** data model you can serialize and pattern-match.
 - You want `Maybe` and exhaustive `match` from the same toolkit.
-- You like having **both** data-first/curried functions and an optional fluent
-  wrapper, rather than one fixed style.
+- You like having **both** data-first/curried functions and methods on the
+  carrier, rather than one fixed style.
