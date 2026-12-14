@@ -1,42 +1,16 @@
+import {
+  type AnyResultAsync,
+  type AsyncTupleGuard,
+  type CombineTupleAsync,
+  sequenceSettled,
+} from "./internal/async-combine.js";
 import { mkErr, mkOk } from "./internal/ctor.js";
-import type { InferErr, InferOk } from "./internal/infer.js";
 import type { Payload } from "./internal/payload.js";
 import { bimap, isErr, map, mapErr } from "./result.js";
 import type { Result } from "./types.js";
 import { UnexpectedError } from "./types.js";
 
 type PromiseFactory<T, E> = () => Promise<Result<T, E>>;
-type AnyResultAsync = ResultAsync<unknown, unknown>;
-
-/**
- * Mirrors the sync `CombineTuple` in `./collections.ts`: the element check
- * lives in the RETURN type, never in the parameter constraint. A
- * `ResultAsync<unknown, unknown>` constraint contextually types the arguments
- * and widens `okAsync(1)`'s defaulted `E = never` to `unknown`, so call sites
- * would need hoisted intermediates to keep their error union.
- */
-type CombineTupleAsync<R extends readonly unknown[]> = R[number] extends AnyResultAsync
-  ? ResultAsync<{ [K in keyof R]: InferOk<R[K]> }, InferErr<R[number]>>
-  : never;
-
-/** Mirrors `TupleGuard` in `./collections.ts` — see the note there. */
-type AsyncTupleGuard<R extends readonly unknown[]> = R[number] extends AnyResultAsync
-  ? []
-  : [error: "expected an array of ResultAsync values"];
-
-/** Collapses settled results left-to-right, short-circuiting on the first `Err`. */
-const sequenceSettled = (
-  settled: readonly Result<unknown, unknown>[],
-): Result<unknown[], unknown> => {
-  const values: unknown[] = [];
-  for (const result of settled) {
-    if (isErr(result)) {
-      return mkErr(result.error);
-    }
-    values.push(result.value);
-  }
-  return mkOk(values);
-};
 
 /**
  * Async railway carrier. Wraps a deferred `Promise<Result<T, E>>` and exposes
@@ -172,6 +146,20 @@ export class ResultAsync<T, E> {
   static err<T, E>(error: E): ResultAsync<T, E>;
   static err<T = never, E = unknown>(error: E): ResultAsync<T, E> {
     return new ResultAsync(() => Promise.resolve(mkErr<T, E>(error)));
+  }
+
+  /**
+   * An async result that never settles. Use it to hold a test in a loading
+   * state: every transform on it stays pending too.
+   *
+   * @example
+   * ```ts
+   * vi.mocked(read).mockReturnValue(ResultAsync.never());   // T, E inferred
+   * const r = ResultAsync.never<User, ApiError>();
+   * ```
+   */
+  static never<T = never, E = never>(): ResultAsync<T, E> {
+    return new ResultAsync(() => new Promise<Result<T, E>>(() => {}));
   }
 
   /**
