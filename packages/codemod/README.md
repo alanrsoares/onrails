@@ -49,6 +49,9 @@ bunx @onrails/codemod /path/to/target-repo --to-native
 
 # optional: build carriers with constructors instead of object literals
 bunx @onrails/codemod /path/to/target-repo --literals --dry
+
+# drop the deprecated /fluent wrapper in favour of carrier methods
+bunx @onrails/codemod /path/to/target-repo --fluent --dry
 ```
 
 After applying:
@@ -122,3 +125,23 @@ surface such as `.isOk()`, `.value`, `Result.fromThrowable(...)`,
 ## License
 
 MIT
+
+## Fluent rewrite
+
+`--fluent` removes the deprecated `fluent(...)` wrapper from
+`@onrails/result/fluent` and `@onrails/maybe/fluent`. Live carriers have the
+same methods, so the wrapper is not needed:
+
+| Before | After |
+|---|---|
+| `fluent(r).map(f).toResult()` | `r.map(f)` |
+| `fluent(m).flatMap(f).toMaybe()` | `m.flatMap(f)` |
+| `fluent(r).map(f).match(onOk, onErr)` | `r.map(f).match(onOk, onErr)` |
+| `fluent(m).unwrapOr(0)` | `m.unwrapOr(0)` |
+| `fluent(r).map(f).result` | `r.map(f)` |
+
+Aliased imports are followed. The `fluent` import is removed once nothing uses
+it; `type FluentResult` / `FluentMaybe` specifiers stay. A bracket that escapes
+(no terminal) or ends in `toString()` is left in place and reported as a TODO
+line; replace `toString()` with `show(...)` by hand. The rewrite assumes the
+imported `fluent` name is not shadowed in an inner scope.

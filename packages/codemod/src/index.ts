@@ -25,6 +25,7 @@ export { rewriteCompatImportsToNative } from "./imports.js";
 export { rewriteCarrierLiterals } from "./literals.js";
 export { computePkgRewrite } from "./pkg.js";
 export { tersify } from "./tersify.js";
+export { collectFluentWarnings, rewriteFluentChains } from "./unfluent.js";
 export { collectNativeMigrationWarnings } from "./warnings.js";
 
 if (import.meta.main) await main();

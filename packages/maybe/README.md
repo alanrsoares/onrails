@@ -73,7 +73,7 @@ const user = nullableToResult(row, () => ({ kind: "not_found" as const }));
 | Path | Contents |
 |------|----------|
 | `@onrails/maybe` | Core |
-| `@onrails/maybe/fluent` | `fluent(maybe)` chains |
+| `@onrails/maybe/fluent` | `fluent(maybe)` (deprecated: use carrier methods; `onrails-codemod --fluent`) |
 | `@onrails/maybe/interop` | `toResult`, `fromResult`, `nullableToResult`, `NoneError` |
 
 See [DESIGN.md](./DESIGN.md).

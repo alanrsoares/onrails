@@ -18,6 +18,7 @@ const applyArg = (s: ArgState, a: string): ArgState =>
     .with("--to-native", () => ({ ...s, mode: "native" }))
     .with("--tersify", () => ({ ...s, mode: "tersify" }))
     .with("--literals", () => ({ ...s, mode: "literals" }))
+    .with("--fluent", () => ({ ...s, mode: "fluent" }))
     .with(
       (x) => x.startsWith(ONRAILS_FLAG),
       (x) => ({ ...s, onrails: resolve(x.slice(ONRAILS_FLAG.length)) }),
@@ -29,7 +30,7 @@ const applyArg = (s: ArgState, a: string): ArgState =>
     .otherwise(() => s);
 
 const USAGE =
-  "usage: onrails-codemod-neverthrow <target-dir> [--dry] [--to-native] [--tersify] [--literals] [--onrails=<abs-path>]";
+  "usage: onrails-codemod-neverthrow <target-dir> [--dry] [--to-native] [--tersify] [--literals] [--fluent] [--onrails=<abs-path>]";
 
 export function parseArgs(argv: string[]): Result<Args, string> {
   const initial: ArgState = {
