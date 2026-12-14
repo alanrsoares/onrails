@@ -65,11 +65,12 @@ deferred — ideal for building a parser factory once and reusing it.
 ## Generator do-notation (`tryGen` / `$`)
 
 When later steps depend on earlier values (and you'd otherwise nest `flatMap`s),
-`tryGen` reads like straight-line code. `$` unwraps an `Ok` or short-circuits the
-whole block with its `Err` — onrails' answer to Rust's `?`.
+`tryGen` reads like straight-line code. The block is a generator that receives
+`$`: `yield* $(r)` unwraps an `Ok` or short-circuits the whole block with its
+`Err` — onrails' answer to Rust's `?`.
 
 ```ts twoslash
-import { $, err, ok, tryGen, type Result } from "@onrails/result";
+import { err, ok, tryGen, type Result } from "@onrails/result";
 
 // ---cut-start---
 type Cart = { items: string[] };
@@ -80,21 +81,20 @@ declare function loadCart(id: string): Result<Cart, CartError>;
 declare function loadUser(id: string): Result<User, UserError>;
 declare const userId: string;
 // ---cut-end---
-type CheckoutError = CartError | UserError | { kind: "inactive" };
-
-// Annotate the return: `$` short-circuits by throwing, so its error types are
-// NOT inferred — declare the full union yourself.
-const checkout: Result<{ items: number; owner: string }, CheckoutError> = tryGen(() => {
-  const cart = $(loadCart(userId)); // unwrap, or short-circuit with CartError
-  const user = $(loadUser(userId)); // unwrap, or short-circuit with UserError
-  if (!user.active) return err({ kind: "inactive" });
+const checkout = tryGen(function* ($) {
+  const cart = yield* $(loadCart(userId)); // unwrap, or short-circuit with CartError
+  const user = yield* $(loadUser(userId)); // unwrap, or short-circuit with UserError
+  if (!user.active) return err({ kind: "inactive" as const });
   return ok({ items: cart.items.length, owner: user.name });
 });
+//    ^?
 ```
 
-`tryGen` only *infers* the errors you `return err(...)` explicitly; the `$`
-short-circuits are thrown, so they never reach the inferred type. Annotate the
-result with the full union (as above) to keep the error channel honest.
+Each `yield* $(...)` adds its error type to the inferred `E`, so the error type
+of `checkout` is `CartError | UserError | { readonly kind: "inactive" }` with no
+annotation. The older arrow form, `tryGen(() => { const cart = $(...) })`
+with the imported `$`, still works, but it infers only the errors you `return`;
+annotate its result.
 
 ## The Railway builder
 

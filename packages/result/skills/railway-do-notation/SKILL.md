@@ -216,25 +216,25 @@ Use it only when:
 - a full `Railway.*` workflow would be overkill
 
 ```ts
-import { $, err, ok, tryGen } from "@onrails/result";
+import { err, ok, tryGen } from "@onrails/result";
 
-const bundleResult = tryGen<{ artifact: Artifact; chunkData: Chunk[] }, Error>(() => {
-  const artifact = $(parseArtifact(raw));
-  const chunkTexts = $(chunker.chunk(artifact.content));
-  const chunkData = $(parseChunks(artifact, chunkTexts));
+const bundleResult = tryGen(function* ($) {
+  const artifact = yield* $(parseArtifact(raw));
+  const chunkTexts = yield* $(chunker.chunk(artifact.content));
+  const chunkData = yield* $(parseChunks(artifact, chunkTexts));
   return ok({ artifact, chunkData });
 });
 ```
 
-`$` short-circuits by throwing, so `tryGen` infers `E` only from the values you `return`. Annotate the return type with every error that the `$` steps can produce.
+`tryGen` hands the block a `$`: `yield* $(r)` unwraps `Ok` or short-circuits, and adds its error type to the inferred `E`. No annotation is needed. (The older arrow form, `tryGen(() => $(r))`, infers `E` only from returned values; annotate it.)
 
-`$(result)` unwraps the Ok value or short-circuits the whole block with the first Err. Its real edge over a `flatMap` chain is a **guard between two unwraps** — an early `return err(...)`:
+`yield* $(result)` unwraps the Ok value or short-circuits the whole block with the first Err. Its real edge over a `flatMap` chain is a **guard between two unwraps** — an early `return err(...)`:
 
 ```ts
 const authorizeEdit = (req: Request, postId: string): Result<Post, AuthError | FetchError | Forbidden> =>
-  tryGen(() => {
-    const user = $(authenticate(req));
-    const post = $(fetchPost(postId));
+  tryGen(function* ($) {
+    const user = yield* $(authenticate(req));
+    const post = yield* $(fetchPost(postId));
     if (post.authorId !== user.id && !user.isAdmin) {
       return err({ kind: "forbidden" });   // early exit, no nesting
     }
@@ -246,16 +246,16 @@ const authorizeEdit = (req: Request, postId: string): Result<Post, AuthError | F
 
 ```ts
 const applyMigrations = (db: Db, steps: readonly Migration[]): Result<Schema, MigrationError> =>
-  tryGen(() => {
-    let schema = $(currentSchema(db));
+  tryGen(function* ($) {
+    let schema = yield* $(currentSchema(db));
     for (const step of steps) {
-      schema = $(applyMigration(schema, step));   // first Err aborts loop + block
+      schema = yield* $(applyMigration(schema, step));   // first Err aborts loop + block
     }
     return ok(schema);
   });
 ```
 
-Use `$` for do-notation snippets in this repo. `$` and its long name `yieldResult` are both exported from the package index and `@onrails/result/try-gen`. Keep `$` local to `tryGen` blocks. It mirrors Rust's `?` without changing the rest of the railway API.
+Use the generator form, `tryGen(function* ($) { yield* $(r) })`, for do-notation snippets in this repo. The imported `$` and its long name `yieldResult` serve the older arrow form; keep both local to `tryGen` blocks. It mirrors Rust's `?` without changing the rest of the railway API.
 
 Never use `tryGen` with `await` or `ResultAsync`.
 

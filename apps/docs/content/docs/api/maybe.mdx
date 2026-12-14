@@ -18,7 +18,7 @@ function none<T = never>(): Maybe<T>
 #### Example
 
 ```ts
-const cached: Maybe<User> = cache.has(id) ? some(cache.get(id)) : none();
+const cached: Maybe<User> = cache.has(id) ? fromNullable(cache.get(id)) : none();
 ```
 
 <hr className="my-8 border-neutral-200 dark:border-neutral-800" />

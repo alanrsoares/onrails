@@ -83,7 +83,7 @@ function flatMap<T, U, F>(fn: (value: T) => Result<U, F>): <E>(result: Result<T,
 
 ```ts
 flatMap(parseInput(raw), (data) =>
-  data.id != null ? ok(data) : err({ kind: "missing_id" as const }),
+  data.id != null ? ok(data) : err({ kind: "missing_id" }),
 );
 // Result<Data, ParseError | { kind: "missing_id" }>
 ```
@@ -123,9 +123,9 @@ function flow<A extends readonly unknown[], B, C, D, E, F, G, H, I, J, K, L, M>(
 
 ```ts
 const parseUserName = flow(
-  (raw: string) => parseConfig(raw),
+  parseConfig,
   map((cfg) => cfg.user),
-  flatMap((u) => (u.name ? ok(u.name) : err({ kind: "missing" as const }))),
+  flatMap((u) => (u.name ? ok(u.name) : err({ kind: "missing" }))),
 );
 
 parseUserName(raw); // Result<string, ParseError | { kind: "missing" }>
@@ -213,6 +213,18 @@ const parse = fromThrowable(
 );
 parse("{}");      // Ok({})
 parse("nope");    // Err({ kind: "parse", … })
+```
+
+<hr className="my-8 border-neutral-200 dark:border-neutral-800" />
+
+### GenUnwrap <span className="inline-flex items-center rounded-full border border-teal-200 dark:border-teal-800 bg-teal-50 dark:bg-teal-950/30 text-teal-600 dark:text-teal-400 uppercase tracking-wider px-2 py-0.5 text-[10px] font-medium ml-2 align-middle">type</span>
+
+The `$` that [tryGen](#trygen-ƒ) hands to a generator block. `yield* $(r)` unwraps
+`Ok`, or ends the block with that `Err`; each use adds its `E` to the
+inferred error union.
+
+```typescript
+export type GenUnwrap = <T, E>(result: Result<T, E>) => Generator<ErrSignal<E>, T, unknown>;
 ```
 
 <hr className="my-8 border-neutral-200 dark:border-neutral-800" />
@@ -346,7 +358,7 @@ function match<T, E, U>(onOk: (value: T) => U, onErr: (error: E) => U): (result:
 #### Example
 
 ```ts
-const html = match(parsed, (cfg) => render(cfg), (e) => renderError(e));
+const html = match(parsed, render, renderError);
 ```
 
 <hr className="my-8 border-neutral-200 dark:border-neutral-800" />
@@ -436,7 +448,7 @@ function pipe<A, B, C, D, E, F, G, H, I, J, K, L, M>(value: A, ab: (a: A) => B, 
 pipe(
   parseConfig(raw),
   map((cfg) => cfg.user),
-  flatMap((u) => (u.name ? ok(u.name) : err({ kind: "missing" as const }))),
+  flatMap((u) => (u.name ? ok(u.name) : err({ kind: "missing" }))),
 );
 ```
 
@@ -607,7 +619,7 @@ function traverseSeq<A, T, E>(fn: (item: A) => Step<T, E>): (items: SeqSource<A>
 
 ```ts
 // Move each object in turn (two at once collide); report the refused ids.
-const moved = traverseSeq(ids, (id) => changeState(id));
+const moved = traverseSeq(ids, changeState);
 // ResultAsync<{ ok: readonly State[]; failed: readonly { item: number; error: StateError }[] }, never>
 ```
 
@@ -856,7 +868,7 @@ function errAsync<T, E>(error: E): ResultAsync<T, E>
 #### Example
 
 ```ts
-const r = errAsync({ kind: "not_found" as const });
+const r = errAsync({ kind: "not_found" });
 ```
 
 <hr className="my-8 border-neutral-200 dark:border-neutral-800" />
@@ -949,7 +961,7 @@ class ResultAsync
 ```ts
 const user = ResultAsync.fromPromise(api.getUser(id), toAppError)
   .map((u) => u.profile)
-  .recover(() => ResultAsync.ok(guestProfile));
+  .recover(() => ok(guestProfile));   // a sync Result is fine here
 
 const r = await user;          // Result<Profile, AppError>
 ```
@@ -981,7 +993,7 @@ static fromResult<T, E>(result: Result<T, E>): ResultAsync<T, E>
 #### Example
 
 ```ts
-const ra = ResultAsync.fromResult(ok(42));   // ResultAsync<number, never>
+const ra = ResultAsync.fromResult(ok(42));   // ResultAsync<42, never>
 ```
 
 <hr className="my-8 border-neutral-200 dark:border-neutral-800" />
@@ -1081,7 +1093,7 @@ static ok<T, E>(value: T): ResultAsync<T, E>
 #### Example
 
 ```ts
-const r = ResultAsync.ok(42);   // ResultAsync<number, never>
+const r = ResultAsync.ok(42);   // ResultAsync<42, never>
 ```
 
 <hr className="my-8 border-neutral-200 dark:border-neutral-800" />
@@ -1124,7 +1136,25 @@ static err<T, E>(error: E): ResultAsync<T, E>
 #### Example
 
 ```ts
-const r = ResultAsync.err({ kind: "not_found" as const });
+const r = ResultAsync.err({ kind: "not_found" });
+```
+
+<hr className="my-8 border-neutral-200 dark:border-neutral-800" />
+
+### ResultAsync.never <span className="inline-flex items-center rounded-full border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400 text-xs font-semibold px-2.5 py-0.5 font-medium ml-2 align-middle">ƒ</span>
+
+An async result that never settles. Use it to hold a test in a loading
+state: every transform on it stays pending too.
+
+```typescript
+static never<T = never, E = never>(): ResultAsync<T, E>
+```
+
+#### Example
+
+```ts
+vi.mocked(read).mockReturnValue(ResultAsync.never());   // T, E inferred
+const r = ResultAsync.never<User, ApiError>();
 ```
 
 <hr className="my-8 border-neutral-200 dark:border-neutral-800" />
@@ -1324,7 +1354,7 @@ flatMap<U, F = E>(fn: (value: T) => ResultAsync<U, F> | Result<U, F>): ResultAsy
 ```ts
 authenticate(req)
   .flatMap((user) => loadProfile(user.id))   // ResultAsync
-  .flatMap((p) => validate(p));              // sync Result also accepted
+  .flatMap(validate);                        // sync Result also accepted
 ```
 
 <hr className="my-8 border-neutral-200 dark:border-neutral-800" />
@@ -1619,7 +1649,7 @@ function combineTuple<const R extends readonly unknown[]>(results: R, ..._guard:
 
 ```ts
 const r = combineTuple([ok(1), ok("x")]);
-// Result<readonly [number, string], never> — no `as const` needed
+// Result<readonly [1, "x"], never> — no `as const` needed
 if (isOk(r)) {
   const [n, s] = r.value;   // typed per position
 }
@@ -1701,7 +1731,7 @@ function fromResult<T, E>(result: Result<T, E>): ResultAsync<T, E>
 #### Example
 
 ```ts
-const ra = fromResult(ok(1));            // ResultAsync<number, never>
+const ra = fromResult(ok(1));            // ResultAsync<1, never>
 await fromResult(err(error)).resolve();  // Err(error)
 ```
 
@@ -1726,7 +1756,7 @@ function $<T, E>(result: Result<T, E>): T
 #### Example
 
 ```ts
-const out = tryGen(() => {
+const out: Result<number, AError | BError> = tryGen(() => {
   const a = $(parseA());
   const b = $(parseB());
   return ok(a + b);
@@ -1737,9 +1767,19 @@ const out = tryGen(() => {
 
 ### tryGen <span className="inline-flex items-center rounded-full border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400 text-xs font-semibold px-2.5 py-0.5 font-medium ml-2 align-middle">ƒ</span>
 
-Run a block that uses [yieldResult](#yieldresult-ƒ); returns the final `Result` or the first Err.
+Run a block with early returns on `Err`; returns the final `Result` or the
+first `Err`.
+
+**Generator form (preferred).** The block receives `$`; `yield* $(r)`
+unwraps `Ok` or short-circuits. Every `$` adds its error type to the
+inferred `E`, so no annotation is needed.
+
+**Arrow form.** The imported [$](#-ƒ) short-circuits by throwing, so
+`tryGen` infers `E` only from the values you `return`. Annotate the return
+type with every error that `$` can produce.
 
 ```typescript
+function tryGen<Y extends ErrSignal<unknown>, T, E = never>(fn: ($: GenUnwrap) => Generator<Y, Result<T, E>, unknown>): Result<T, E | SignalError<Y>>
 function tryGen<T, E>(fn: () => Result<T, E>): Result<T, E>
 ```
 
@@ -1747,16 +1787,17 @@ function tryGen<T, E>(fn: () => Result<T, E>): Result<T, E>
 
 | Parameter | Type | Description |
 |---|---|---|
-| `fn` | `() => Result<T, E>` |  |
+| `fn` | `($: GenUnwrap) => Generator<Y, Result<T, E>, unknown>` |  |
 
 #### Example
 
 ```ts
-const out = tryGen(() => {
-  const a = $(parseA());
-  const b = $(parseB());
+const out = tryGen(function* ($) {
+  const a = yield* $(parseA());
+  const b = yield* $(parseB());
   return ok(a + b);
 });
+// Result<number, AError | BError>
 ```
 
 <hr className="my-8 border-neutral-200 dark:border-neutral-800" />
@@ -1785,7 +1826,7 @@ the unwrapped `Ok` value
 #### Example
 
 ```ts
-const out = tryGen(() => {
+const out: Result<number, AError | BError> = tryGen(() => {
   const a = yieldResult(parseA());   // unwrap or short-circuit
   const b = yieldResult(parseB());
   return ok(a + b);

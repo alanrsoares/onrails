@@ -64,7 +64,7 @@ const process = flow(
 ### Tier 3: Branchy, value reused (tryGen)
 
 ```ts
-import { tryGen, $ } from "@onrails/result/try-gen";
+import { tryGen } from "@onrails/result/try-gen";
 import { ok, err, type Result } from "@onrails/result";
 
 type User = { id: string; isAdmin: boolean };
@@ -77,12 +77,12 @@ type Unauthorized = { kind: "unauthorized" };
 declare const authenticate: (r: typeof req) => Result<User, AuthError>;
 declare const fetchPost: (id: string) => Result<Post, NotFound>;
 
-// `$` errors are not inferred into E, so the annotation names them.
-const stepResult: Result<Post, AuthError | NotFound | Unauthorized> = tryGen(() => {
-  const user = $(authenticate(req));
-  const post = $(fetchPost(postId));
+// Each `yield* $(...)` adds its error type: E = AuthError | NotFound | Unauthorized.
+const stepResult = tryGen(function* ($) {
+  const user = yield* $(authenticate(req));
+  const post = yield* $(fetchPost(postId));
   if (post.authorId !== user.id && !user.isAdmin) {
-    return err({ kind: "unauthorized" });
+    return err<Post, Unauthorized>({ kind: "unauthorized" });
   }
   return ok(post);
 });
@@ -309,7 +309,7 @@ When intermediate values are reused and a branch depends on them, a `flatMap` ch
 
 ```ts
 import { err, flatMap, flow, mapErr, ok, type Result } from "@onrails/result";
-import { tryGen, $ } from "@onrails/result/try-gen";
+import { tryGen } from "@onrails/result/try-gen";
 
 type User = { id: string };
 type AclUser = User & { roles: string[] };
@@ -321,10 +321,10 @@ declare const enrichWithAcl: (u: User) => Result<AclUser, AclError>;
 declare const persistSync: (u: AclUser) => Result<AclUser, DbError>;
 
 const admit = (user: User): Result<{ user: AclUser; admin: boolean }, AclError | DbError | Banned> =>
-  tryGen(() => {
-    const acl = $(enrichWithAcl(user));                  // unwrap or short-circuit
+  tryGen(function* ($) {
+    const acl = yield* $(enrichWithAcl(user));           // unwrap or short-circuit
     if (acl.roles.includes("banned")) return err({ kind: "banned", id: user.id });
-    const saved = $(persistSync(acl));
+    const saved = yield* $(persistSync(acl));
     return ok({ user: saved, admin: acl.roles.includes("admin") });
   });
 
@@ -335,7 +335,7 @@ const ingest = flow(
 );
 ```
 
-`$` short-circuits by throwing, so `tryGen` infers `E` only from the values you `return`. Annotate the return type with every error that the `$` steps can produce.
+Each `yield* $(...)` adds its error type to the inferred `E`. The annotation on `admit` is for readers, not for the compiler. The older arrow form (`tryGen(() => { const acl = $(...) })`) infers `E` only from the values you `return`; annotate it.
 
 `tryGen` is a sync island. Use it when:
 - The same intermediate value is referenced three or more times.
