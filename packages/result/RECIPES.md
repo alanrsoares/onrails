@@ -351,7 +351,7 @@ type Fatal        = { kind: "fatal";  message: string };
 
 declare const fetchSync: (url: string) => Result<Body, NetworkError | RateLimit | Fatal>;
 
-const fetchWithBackoff = (url: string) =>
+const fetchRetryOnce = (url: string) =>
   pipe(
     url,
     fetchSync,                                                            // Result<Body, NetworkError | RateLimit | Fatal>
@@ -362,6 +362,8 @@ const fetchWithBackoff = (url: string) =>
   );
 // Result<Body, NetworkError | RateLimit | Fatal>
 ```
+
+This retries once, at once. For several attempts with a delay between them, see [recipe 21](#21-retry-with-backoff).
 
 ---
 
@@ -636,6 +638,168 @@ const parseSignup = (form: Record<"email" | "age" | "name", string>) =>
 ```
 
 `validateAll` is the same for a homogeneous iterable. Pass a `combineErrors` function to either one to fold the failures into a single `E` instead of an array.
+
+---
+
+## 18. Leave the railway at the edge (`@onrails/pattern`)
+
+Domain code returns `ResultAsync<T, AppError>`. The HTTP handler is the one place that turns it into a response. `match(...).exhaustive()` from `@onrails/pattern` fails to compile when a new error kind has no branch.
+
+```ts
+import { match } from "@onrails/pattern";
+import { type ResultAsync } from "@onrails/result";
+
+type AppError =
+  | { kind: "auth"; reason: string }
+  | { kind: "not_found"; id: string }
+  | { kind: "db"; cause: unknown };
+type User = { id: string; name: string };
+declare const loadUser: (id: string) => ResultAsync<User, AppError>;
+
+const toResponse = (e: AppError): Response =>
+  match(e)
+    .with({ kind: "auth" }, () => new Response(null, { status: 401 }))
+    .with({ kind: "not_found" }, ({ id }) => Response.json({ missing: id }, { status: 404 }))
+    .with({ kind: "db" }, () => new Response(null, { status: 503 }))
+    .exhaustive();
+
+const getUser = (id: string): Promise<Response> =>
+  loadUser(id).match((user) => Response.json(user), toResponse);
+```
+
+`.match` settles the railway into one plain value, so nothing downstream sees a `Result`. Keep the mapping in one function at the edge, not spread across domain code.
+
+---
+
+## 19. Carriers across a wire (`Result.from` / `Maybe.from`)
+
+`ok`, `err`, `some` and `none` keep their methods on a shared prototype. `JSON.parse`, `structuredClone` and `postMessage` copy only the data (`_tag`, `value`, `error`), so the copy has no `.map`. Lift it back with `Result.from` or `Maybe.from` where it comes in.
+
+```ts
+import { Result, type ResultData } from "@onrails/result";
+import { Maybe, fromNullable, some } from "@onrails/maybe";
+
+type User = { id: string; name: string };
+type LoadError = { kind: "network" } | { kind: "not_found" };
+declare const cache: Map<string, string>;
+declare const worker: Worker;
+
+const save = (key: string, r: Result<User, LoadError>) => cache.set(key, JSON.stringify(r));
+
+const load = (key: string): Maybe<Result<User, LoadError>> =>
+  fromNullable(cache.get(key)).map((raw) =>
+    Result.from(JSON.parse(raw) as ResultData<User, LoadError>),
+  );
+
+worker.postMessage(some({ id: "u1", name: "Ada" }));       // arrives as plain data
+const copy = Maybe.from(structuredClone(some(1))).map((n) => n + 1);   // Maybe<number>
+```
+
+`Result.from` checks only `_tag`. Use it for data your own code wrote; validate untrusted input with a schema first. A `_tag` it does not know is a defect: `Result.from` throws `TypeError`.
+
+---
+
+## 20. Testing railway code
+
+`unwrapOk` / `unwrapErr` return the value, or throw the carried error or value on the wrong branch, so the test fails and shows it. To hold a component in a loading state, return `ResultAsync.never()`; it never settles, and nor does anything chained on it.
+
+```ts
+import { ResultAsync, err, ok, unwrapErr, unwrapOk, type Result } from "@onrails/result";
+
+type User = { id: string; name: string };
+type LoadError = { kind: "network" } | { kind: "not_found" };
+declare const parseUser: (raw: string) => Result<User, { kind: "parse" }>;
+declare const render: (load: () => ResultAsync<User, LoadError>) => { status: string };
+// your test runner:
+declare const it: (name: string, fn: () => void | Promise<void>) => void;
+declare const expect: (value: unknown) => { toBe: (v: unknown) => void; toEqual: (v: unknown) => void };
+
+it("parses a user", () => {
+  expect(unwrapOk(parseUser('{"id":"u1","name":"Ada"}')).name).toBe("Ada");
+  expect(unwrapErr(parseUser("{")).kind).toBe("parse");
+});
+
+it("shows each state", () => {
+  expect(render(() => ResultAsync.never()).status).toBe("loading");
+  expect(render(() => ResultAsync.err({ kind: "not_found" })).status).toBe("missing");
+  expect(render(() => ResultAsync.ok({ id: "u1", name: "Ada" })).status).toBe("ready");
+});
+
+it("compares carriers by value", () => {
+  expect(ok(1)).toEqual(ok(1));
+  expect(err("x")).toEqual(err("x"));
+});
+```
+
+The lint plugins flag `unwrapOk` / `unwrapErr` outside test files. Never cast a bare `new Promise(() => {})` to a `ResultAsync`: it compiles, but the code under test calls `.map` on it and fails.
+
+---
+
+## 21. Retry with backoff
+
+A `ResultAsync` runs once and keeps its result, so awaiting it again replays the same failure. Retry a **factory** that builds a fresh one each time, and retry only the errors that can pass.
+
+```ts
+import { ResultAsync } from "@onrails/result";
+
+type FetchError = { kind: "network" } | { kind: "rate_limit" } | { kind: "not_found" };
+type User = { id: string; name: string };
+declare const fetchUser: (id: string) => ResultAsync<User, FetchError>;
+
+const wait = (ms: number) =>
+  ResultAsync.fromSafePromise<void>(new Promise((resolve) => setTimeout(resolve, ms)));
+
+type RetryPolicy<E> = { attempts: number; delayMs: number; retryable: (e: E) => boolean };
+
+const retry = <T, E>(run: () => ResultAsync<T, E>, policy: RetryPolicy<E>): ResultAsync<T, E> =>
+  run().recover((e) =>
+    policy.attempts > 1 && policy.retryable(e)
+      ? wait(policy.delayMs).flatMap(() =>
+          retry(run, { ...policy, attempts: policy.attempts - 1, delayMs: policy.delayMs * 2 }),
+        )
+      : ResultAsync.err<T, E>(e),
+  );
+
+const getUser = (id: string) =>
+  retry(() => fetchUser(id), {
+    attempts: 3,
+    delayMs: 200,
+    retryable: (e) => e.kind !== "not_found",
+  });
+// ResultAsync<User, FetchError>: waits 200 ms, then 400 ms, then gives up
+```
+
+The last failure is returned as is, so callers still see the real error kind.
+
+---
+
+## 22. Concurrent named loads (`Railway.parallel`)
+
+Recipe 5 runs loads concurrently and destructures a tuple. In a `Railway`, `parallel` does the same with names: each branch reads the context so far, and its value lands under its key.
+
+```ts
+import { type ResultAsync } from "@onrails/result";
+import { Railway } from "@onrails/result/railway";
+
+type User = { id: string; teamId: string };
+type Team = { name: string };
+type Post = { title: string };
+type LoadError = { kind: "network" } | { kind: "not_found" };
+declare const loadUser: (id: string) => ResultAsync<User, LoadError>;
+declare const loadTeam: (teamId: string) => ResultAsync<Team, LoadError>;
+declare const loadPosts: (userId: string) => ResultAsync<Post[], LoadError>;
+
+const loadProfilePage = (id: string) =>
+  Railway.fromAsync("user", () => loadUser(id))
+    .parallel({
+      team: ({ user }) => loadTeam(user.teamId),
+      posts: ({ user }) => loadPosts(user.id),
+    })
+    .select(({ user, team, posts }) => ({ id: user.id, team: team.name, postCount: posts.length }));
+// ResultAsync<{ id: string; team: string; postCount: number }, LoadError>
+```
+
+`team` and `posts` both need `user`, so they wait for it, then run at the same time. The workflow waits for every branch; if more than one fails, the error is the first in key order.
 
 ---
 

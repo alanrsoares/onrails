@@ -153,19 +153,19 @@ import { map, recover, ok, err } from "@onrails/result";
 
 type FetchConfig = {
   readonly fallback?: Body;
-  readonly rethrow: (e: FetchError) => boolean;
+  readonly propagate: (e: FetchError) => boolean;
 };
 
 const fetchWith = (cfg: FetchConfig) =>
   flow(
     fetchSync,
     recover((e: FetchError) =>
-      cfg.rethrow(e) || !cfg.fallback ? err(e) : ok(cfg.fallback),
+      cfg.propagate(e) || !cfg.fallback ? err(e) : ok(cfg.fallback),
     ),
     map((body: Body) => body.byteLength),
   );
 
-const fetchOrEmpty = fetchWith({ fallback: emptyBody, rethrow: (e) => e.kind === "fatal" });
+const fetchOrEmpty = fetchWith({ fallback: emptyBody, propagate: (e) => e.kind === "fatal" });
 // (url: string) => Result<number, FetchError>
 ```
 
@@ -193,13 +193,13 @@ If you want right-to-left `compose`, build it on top in one line — but in prac
 
 ```ts
 // Wrong — `url` is undefined in the recover closure:
-const fetchWithBackoff = flow(
+const fetchRetryOnce = flow(
   fetchSync,
   recover((e) => fetchSync(url)),   // `url` is not in scope
 );
 
 // Right — wrap so recover closes over the outer parameter:
-const fetchWithBackoff = (url: string) =>
+const fetchRetryOnce = (url: string) =>
   pipe(
     url,
     fetchSync,
@@ -217,23 +217,26 @@ When one intermediate value is referenced multiple times in branchy logic, `flat
 import { tryGen, $ } from "@onrails/result/try-gen";
 ```
 
-**a) Linear unwrap — same value reused downstream.** The point-free version would thread `user` through every closure; `$` names it once.
+**a) Reuse plus a branch — `tryGen` inside `flatMap`.** `user` and `acl` are both read after a guard; the point-free version would nest a closure per value.
 
 ```ts
 const ingest = (raw: string) =>
   pipe(
     raw,
     parseUser,
-    (validated) =>
+    flatMap((user) =>
       tryGen(() => {
-        const user = $(validated);                 // unwrap or short-circuit
-        const enriched = $(enrichWithAcl(user));    // reads user
-        const persisted = $(persistSync(enriched));
-        return ok({ user: persisted, at: Date.now() });
+        const acl = $(enrichWithAcl(user));        // unwrap or short-circuit
+        if (acl.roles.includes("banned")) return err({ kind: "banned" as const, id: user.id });
+        const saved = $(persistSync(acl));
+        return ok({ user: saved, admin: acl.roles.includes("admin") });
       }),
+    ),
     mapErr((e) => ({ kind: "ingest" as const, cause: e })),
   );
 ```
+
+A linear chain with no reuse and no branch stays in `flow(parseUser, flatMap(enrichWithAcl), flatMap(persistSync))`.
 
 **b) Branch on an unwrapped value — early `return err(...)`.** This is the case `flatMap` reads worst: a guard between two unwraps.
 
