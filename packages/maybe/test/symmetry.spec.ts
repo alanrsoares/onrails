@@ -93,6 +93,10 @@ describe("symmetry: declared asymmetries (update the declaration to close a gap)
     ["bimap is result-only", R.bimap, (M as Record<string, unknown>).bimap],
     ["mapErr is result-only", R.mapErr, (M as Record<string, unknown>).mapErr],
     ["recover is result-only", R.recover, (M as Record<string, unknown>).recover],
+    // A zero-arg fallback and a predicate gate need no payload channel; result
+    // recovers through recover/orElse-on-error and has no "absent" outcome to filter into.
+    ["orElse module fn is maybe-only", M.orElse, (R as Record<string, unknown>).orElse],
+    ["filter is maybe-only", M.filter, (R as Record<string, unknown>).filter],
     // pipe/flow live in the result package and are carrier-generic.
     ["pipe lives in result", R.pipe, (M as Record<string, unknown>).pipe],
     // Nullable-boundary constructors are maybe-only by design.

@@ -3,6 +3,7 @@ import {
   andThen,
   compact,
   compactMap,
+  filter,
   flatMap,
   fromNullable,
   isNone,
@@ -11,6 +12,7 @@ import {
   match,
   none,
   optional,
+  orElse,
   some,
   tap,
   tapNone,
@@ -128,5 +130,49 @@ describe("Maybe tap", () => {
     });
     expect(outSome).toEqual(some(1));
     expect(misses).toBe(1);
+  });
+});
+
+describe("Maybe orElse", () => {
+  it.each([
+    { label: "Some passes through", m: some(1), expected: some(1), calls: 0 },
+    { label: "None runs the fallback", m: none<number>(), expected: some(2), calls: 1 },
+  ])("$label", ({ m, expected, calls }) => {
+    let ran = 0;
+    const out = orElse(m, () => {
+      ran += 1;
+      return some(2);
+    });
+    expect({ out, ran }).toEqual({ out: expected, ran: calls });
+  });
+
+  it("chains lookups until one hits", () => {
+    const cache = () => none<string>();
+    const disk = () => some("disk");
+    expect(
+      cache()
+        .orElse(disk)
+        .orElse(() => some("net")),
+    ).toEqual(some("disk"));
+  });
+});
+
+describe("Maybe filter", () => {
+  const even = (n: number) => n % 2 === 0;
+  it.each([
+    { label: "Some that passes stays Some", m: some(2), expected: some(2) },
+    { label: "Some that fails becomes None", m: some(3), expected: none<number>() },
+    { label: "None stays None", m: none<number>(), expected: none<number>() },
+  ])("$label", ({ m, expected }) => {
+    expect(filter(m, even)).toEqual(expected);
+  });
+
+  it("does not call the predicate on None", () => {
+    let calls = 0;
+    filter(none<number>(), () => {
+      calls += 1;
+      return true;
+    });
+    expect(calls).toBe(0);
   });
 });

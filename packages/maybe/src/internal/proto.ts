@@ -46,6 +46,14 @@ class SomeImpl<T> implements MaybeMethods<T> {
   tapNone(_fn: () => void): Maybe<T> {
     return this;
   }
+  orElse<U>(_fn: () => Maybe<U>): Maybe<T | U> {
+    return this;
+  }
+  filter<S extends T>(pred: (value: T) => value is S): Maybe<S>;
+  filter(pred: (value: T) => boolean): Maybe<T>;
+  filter(pred: (value: T) => boolean): Maybe<T> {
+    return pred(this.value) ? this : new NoneImpl<T>();
+  }
 }
 
 class NoneImpl<T> implements MaybeMethods<T> {
@@ -76,6 +84,14 @@ class NoneImpl<T> implements MaybeMethods<T> {
   }
   tapNone(fn: () => void): Maybe<T> {
     fn();
+    return this;
+  }
+  orElse<U>(fn: () => Maybe<U>): Maybe<T | U> {
+    return fn();
+  }
+  filter<S extends T>(pred: (value: T) => value is S): Maybe<S>;
+  filter(pred: (value: T) => boolean): Maybe<T>;
+  filter(_pred: (value: T) => boolean): Maybe<T> {
     return this;
   }
 }
