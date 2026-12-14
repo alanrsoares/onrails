@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.2](https://github.com/alanrsoares/onrails/compare/result-v0.5.1...result-v0.5.2) (2026-11-29)
+
+
+### Performance Improvements
+
+* **result:** fixed-arity dual and then-chained ResultAsync ([#123](https://github.com/alanrsoares/onrails/issues/123)) ([4c513ff](https://github.com/alanrsoares/onrails/commit/4c513ffffc8bef82226b0d07f48268ec92231f01))
+
 ## [0.5.1](https://github.com/alanrsoares/onrails/compare/result-v0.5.0...result-v0.5.1) (2026-11-09)
 
 
