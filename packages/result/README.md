@@ -58,7 +58,7 @@ Same operations, different shape. Reach for one only when it removes real nestin
 | ---------------------------------- | -------------------------------------------------------------------- |
 | Long sync chain, value-first        | `pipe(r, map(...), flatMap(...), ...)`                              |
 | Long async chain, value-first      | `pipe(ra, RA.map(...), RA.flatMap(...))` from `@onrails/result/async` |
-| Long sync chain, dot-style preferred | `fluent(r)` from `@onrails/result/fluent`                          |
+| Long sync chain, dot-style preferred | methods on the carrier: `r.map(...).flatMap(...)`                   |
 | Reusable composed function          | `flow(...)` from `@onrails/result/pipe`                             |
 | Several named sync/async steps     | `Railway.*` builder from `@onrails/result/railway`                   |
 | Linear sync with early-return feel | `tryGen` + `$` from `@onrails/result/try-gen`                        |
@@ -451,7 +451,7 @@ import { ResultAsync, Result, ok, err, okAsync, errAsync } from "@onrails/result
 | `safeTry(function* () { ... })` | `tryGen(() => { ... })` | `yield* r.safeUnwrap()` becomes `$(r)`; `tryGen` is sync, use `ResultAsync` chains for async bodies |
 | `ok(1) instanceof Ok` | `isOk(r)` | |
 
-- Treat the compat surface as a migration step, not the destination — once a package migrates, switch its imports to `@onrails/result` and `@onrails/result/fluent`.
+- Treat the compat surface as a migration step, not the destination — once a package migrates, switch its imports to `@onrails/result`.
 
 ## Subpaths
 
@@ -459,7 +459,7 @@ import { ResultAsync, Result, ok, err, okAsync, errAsync } from "@onrails/result
 |------|----------|
 | `@onrails/result` | Core + interop exports |
 | `@onrails/result/async` | Data-last twins of the `ResultAsync` methods (for `pipe` / `flow`) |
-| `@onrails/result/fluent` | `fluent()` |
+| `@onrails/result/fluent` | `fluent()` (deprecated: use carrier methods; `onrails-codemod --fluent`) |
 | `@onrails/result/extra` | Error-type utilities, `rejectOnErr` |
 | `@onrails/result/pipe` | `pipe` (value-first) and `flow` (point-free), up to 12 steps |
 | `@onrails/result/railway` | `Railway` named-context workflow builder |

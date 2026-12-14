@@ -27,7 +27,7 @@ To keep codebases readable and consistent, follow the four-tier decision guideli
 | **3** | branchy, value reused | `tryGen` escape hatch |
 | **4** | 4+ named steps, mixed IO | `Railway` builder |
 
-`/fluent` is documented as app-edge sugar only — never in library or service internals.
+`/fluent` is deprecated: call the methods on the carrier instead (`r.map(f)`).
 
 ### Tier 1: 1–2 steps, linear (Direct data-first call or method chain)
 

@@ -12,7 +12,11 @@ import {
 } from "./result.js";
 import type { Result } from "./types.js";
 
-/** Opt-in dot chaining over a sync {@link Result} */
+/**
+ * Opt-in dot chaining over a sync {@link Result}.
+ *
+ * @deprecated Use the methods on `Result` directly. Removed in the next major.
+ */
 export type FluentResult<T, E> = {
   readonly result: Result<T, E>;
   map: <U>(fn: (value: T) => U) => FluentResult<U, E>;
@@ -37,6 +41,11 @@ export type FluentResult<T, E> = {
  * data-first helpers ({@link map}, {@link flatMap}) in library internals.
  *
  * Mirrors every core transform; `test/parity.spec.ts` enforces the mirror.
+ *
+ * @deprecated Every live `Result` already has these methods: write
+ * `r.map(f).match(…)` instead of `fluent(r).map(f).match(…)`. Run
+ * `onrails-codemod <dir> --fluent` to rewrite brackets. Removed in the next
+ * major (#130).
  *
  * @example
  * ```ts
