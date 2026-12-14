@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 216" width="680" height="216" role="img" aria-label="For deferred loads, combineTuple runs three loads one after another; combineTupleParallel runs them at the same time and finishes when the longest one does">
+<title>For deferred loads, combineTuple runs three loads one after another; combineTupleParallel runs them at the same time and finishes when the longest one does</title>
+<style>
+text{font:500 13px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;fill:#52525b}
+@media (prefers-color-scheme:dark){text{fill:#a1a1aa}}
+.rails,.route{fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.rails{stroke:#8b919a}
+.idle{stroke-dasharray:2 7}
+.route{stroke-width:3.5}
+@keyframes r0{0%,0.00%{opacity:0;stroke-dashoffset:400}0.25%{opacity:1;stroke-dashoffset:400}40.98%,68.03%{opacity:1;stroke-dashoffset:0}80.33%,100%{opacity:0;stroke-dashoffset:0}}.r0{stroke-dasharray:400 404;animation:r0 4.07s linear infinite}
+@keyframes r1{0%,0.00%{opacity:0;stroke-dashoffset:160}0.25%{opacity:1;stroke-dashoffset:160}16.39%,43.44%{opacity:1;stroke-dashoffset:0}55.74%,100%{opacity:0;stroke-dashoffset:0}}.r1{stroke-dasharray:160 164;animation:r1 4.07s linear infinite}
+@keyframes r2{0%,0.00%{opacity:0;stroke-dashoffset:100}0.25%{opacity:1;stroke-dashoffset:100}10.25%,37.30%{opacity:1;stroke-dashoffset:0}49.59%,100%{opacity:0;stroke-dashoffset:0}}.r2{stroke-dasharray:100 104;animation:r2 4.07s linear infinite}
+@keyframes r3{0%,0.00%{opacity:0;stroke-dashoffset:140}0.25%{opacity:1;stroke-dashoffset:140}14.34%,41.39%{opacity:1;stroke-dashoffset:0}53.69%,100%{opacity:0;stroke-dashoffset:0}}.r3{stroke-dasharray:140 144;animation:r3 4.07s linear infinite}
+@media (prefers-reduced-motion:reduce){.route{animation:none;opacity:1;stroke-dashoffset:0}}
+</style>
+<g class="rails"><path d="M232 48 L632 48"/><path d="M232 124 L392 124"/><path d="M232 148 L332 148"/><path d="M232 172 L372 172"/><path d="M392 120 L392 176"/><path d="M392 41 V55"/><path d="M492 41 V55"/><path d="M632 39 V57"/></g>
+<g class="rails idle"><path d="M392 148 L632 148"/></g>
+<path class="route r0" stroke="#10b981" d="M232 48 L632 48"/>
+<path class="route r1" stroke="#10b981" d="M232 124 L392 124"/>
+<path class="route r2" stroke="#10b981" d="M232 148 L332 148"/>
+<path class="route r3" stroke="#10b981" d="M232 172 L372 172"/>
+<text x="24" y="52" text-anchor="start">combineTuple</text>
+<text x="24" y="152" text-anchor="start">combineTupleParallel</text>
+</svg>

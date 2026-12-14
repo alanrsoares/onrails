@@ -75,7 +75,7 @@ const traverseSeqImpl = <A, T, E>(
  * @example
  * ```ts
  * // Move each object in turn (two at once collide); report the refused ids.
- * const moved = traverseSeq(ids, (id) => changeState(id));
+ * const moved = traverseSeq(ids, changeState);
  * // ResultAsync<{ ok: readonly State[]; failed: readonly { item: number; error: StateError }[] }, never>
  * ```
  */

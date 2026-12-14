@@ -76,7 +76,7 @@ export const of = some;
  *
  * @example
  * ```ts
- * const cached: Maybe<User> = cache.has(id) ? some(cache.get(id)) : none();
+ * const cached: Maybe<User> = cache.has(id) ? fromNullable(cache.get(id)) : none();
  * ```
  */
 export const none = <T = never>(): Maybe<T> => newNone<T>();

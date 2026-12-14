@@ -1,18 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="16" height="16" role="img" aria-label="onrails">
-  <defs>
-    <linearGradient id="onrails-rail-sm" x1="6" y1="30" x2="26" y2="4" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#10b981" />
-      <stop offset="0.5" stop-color="#3b82f6" />
-      <stop offset="1" stop-color="#6366f1" />
-    </linearGradient>
-  </defs>
-  <g fill="none" stroke="url(#onrails-rail-sm)" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M6.545 23.388A12 12 0 1 1 25.455 23.388" stroke-width="3" />
-    <path d="M14.28 18 5 29.5" stroke-width="2.4" />
-    <path d="M17.72 18 27 29.5" stroke-width="2.4" />
-  </g>
-  <g fill="url(#onrails-rail-sm)">
-    <rect x="9.36" y="20.9" width="13.28" height="2.2" rx="1.1" />
-    <rect x="5.92" y="25.6" width="20.16" height="2.8" rx="1.4" />
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke="#8b919a" stroke-width="3.5" d="M4 8H28M4 24H28" />
+    <path stroke="#10b981" stroke-width="4" d="M4 8H8L24 24H28" />
   </g>
 </svg>

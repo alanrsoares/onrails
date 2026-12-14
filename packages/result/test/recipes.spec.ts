@@ -1,11 +1,12 @@
 /**
  * Runtime + type assertions for the point-free recipes in RECIPES.md
- * (sections 1, 6, 9–13). Each describe block mirrors one recipe; stubs are
+ * (sections 1, 6, 9–13; 3 and 17 live in recipes.errors.spec.ts). Each describe block mirrors one recipe; stubs are
  * inlined so the test file is self-contained.
  */
 import { describe, expect, it } from "bun:test";
 import { expectType, type TypeEqual } from "ts-expect";
 import { ResultAsync } from "../src/async.js";
+import * as RA from "../src/async-fns.js";
 import { flow } from "../src/pipe.js";
 import {
   err,
@@ -14,6 +15,7 @@ import {
   isErr,
   isOk,
   map,
+  mapErr,
   ok,
   type Result,
   recover,
@@ -83,7 +85,7 @@ type FetchError = { kind: "network" } | { kind: "fatal"; message: string };
 
 type FetchConfig = {
   readonly fallback?: Body;
-  readonly rethrow: (e: FetchError) => boolean;
+  readonly propagate: (e: FetchError) => boolean;
 };
 
 const fetchStub =
@@ -96,7 +98,7 @@ const fetchWith = (cfg: FetchConfig, src: (url: string) => Result<Body, FetchErr
     src,
     recover(
       (e: FetchError): Result<Body, FetchError> =>
-        cfg.rethrow(e) || !cfg.fallback ? err(e) : ok(cfg.fallback),
+        cfg.propagate(e) || !cfg.fallback ? err(e) : ok(cfg.fallback),
     ),
     map((body: Body) => body.byteLength),
   );
@@ -108,40 +110,40 @@ describe("recipe 10 — strategy-parametrised flow", () => {
   it("two strategies behave differently on the same input", () => {
     const networkFails = fetchStub(err(networkErr));
     const lenient = fetchWith(
-      { fallback: emptyBody, rethrow: (e) => e.kind === "fatal" },
+      { fallback: emptyBody, propagate: (e) => e.kind === "fatal" },
       networkFails,
     );
-    const strict = fetchWith({ rethrow: () => true }, networkFails);
+    const strict = fetchWith({ propagate: () => true }, networkFails);
 
     expect(lenient("https://x")).toEqual(ok(0));
     expect(strict("https://x")).toEqual(err(networkErr));
   });
 
-  it("strategy without fallback always rethrows", () => {
+  it("strategy without fallback always propagates", () => {
     const noFallback = fetchWith(
-      { rethrow: (e) => e.kind === "network" },
+      { propagate: (e) => e.kind === "network" },
       fetchStub(err(networkErr)),
     );
     expect(noFallback("https://x")).toEqual(err(networkErr));
   });
 
-  it("strategy with fallback recovers when rethrow predicate is false", () => {
+  it("strategy with fallback recovers when propagate predicate is false", () => {
     const recoverNetwork = fetchWith(
-      { fallback: { byteLength: 7 }, rethrow: (e) => e.kind === "fatal" },
+      { fallback: { byteLength: 7 }, propagate: (e) => e.kind === "fatal" },
       fetchStub(err(networkErr)),
     );
     expect(recoverNetwork("https://x")).toEqual(ok(7));
 
-    const stillRethrowsFatal = fetchWith(
-      { fallback: { byteLength: 7 }, rethrow: (e) => e.kind === "fatal" },
+    const stillPropagatesFatal = fetchWith(
+      { fallback: { byteLength: 7 }, propagate: (e) => e.kind === "fatal" },
       fetchStub(err(fatalErr)),
     );
-    expect(stillRethrowsFatal("https://x")).toEqual(err(fatalErr));
+    expect(stillPropagatesFatal("https://x")).toEqual(err(fatalErr));
   });
 
   it("HOF returns a (url: string) => Result<number, FetchError>", () => {
     const built = fetchWith(
-      { fallback: emptyBody, rethrow: () => false },
+      { fallback: emptyBody, propagate: () => false },
       fetchStub(ok(emptyBody)),
     );
     type Built = typeof built;
@@ -279,26 +281,27 @@ describe("recipe 1 — reusable parser builder", () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Recipe 6 — Reusable validator ladder via flow + recover
+// Recipe 6 — Reusable validator ladder via flow + mapErr
 // ─────────────────────────────────────────────────────────────────────────────
 
+type LengthError = { kind: "len"; min: number };
 type CharsError = { kind: "chars"; bad: string };
-
 type TooShortError = { kind: "too_short"; min: number };
 
-const requireMin = (min: number) => (s: string) =>
-  s.length >= min ? ok(s) : err({ kind: "len", min });
+const requireMin =
+  (min: number) =>
+  (s: string): Result<string, LengthError> =>
+    s.length >= min ? ok(s) : err({ kind: "len", min });
 
-const requireAscii = (s: string) =>
+const requireAscii = (s: string): Result<string, CharsError> =>
   /^[\x20-\x7e]*$/.test(s) ? ok(s) : err({ kind: "chars", bad: s });
 
 const validateUsername = flow(
-  (raw: string) => ok(raw.trim()),
-  flatMap(requireMin(3)),
+  (raw: string) => raw.trim(),
+  requireMin(3),
   flatMap(requireAscii),
-  recover(
-    (e): Result<string, TooShortError | CharsError> =>
-      e.kind === "len" ? err({ kind: "too_short", min: e.min }) : err(e),
+  mapErr((e): TooShortError | CharsError =>
+    e.kind === "len" ? { kind: "too_short", min: e.min } : e,
   ),
 );
 
@@ -342,8 +345,9 @@ const formatSummary = (p: Profile, m: Metrics): Summary => ({
 
 describe("recipe 12 — async pipelines via ResultAsync composition", () => {
   it("composes async steps successfully", async () => {
-    const loadSummary = flow(fetchProfileStub, (ra) =>
-      ra.flatMap((profile) =>
+    const loadSummary = flow(
+      fetchProfileStub,
+      RA.flatMap((profile: Profile) =>
         fetchMetricsStub(profile).map((metrics) => formatSummary(profile, metrics)),
       ),
     );
@@ -353,8 +357,9 @@ describe("recipe 12 — async pipelines via ResultAsync composition", () => {
   });
 
   it("preserves async pipeline types", () => {
-    const loadSummary = flow(fetchProfileStub, (ra) =>
-      ra.flatMap((profile) =>
+    const loadSummary = flow(
+      fetchProfileStub,
+      RA.flatMap((profile: Profile) =>
         fetchMetricsStub(profile).map((metrics) => formatSummary(profile, metrics)),
       ),
     );

@@ -4,6 +4,7 @@ import { Popup, PopupContent, PopupTrigger } from "fumadocs-twoslash/ui";
 import defaultMdxComponents from "fumadocs-ui/mdx";
 import type { MDXComponents } from "mdx/types";
 import { CodeCompare } from "@/components/code-compare";
+import { Illustration } from "@/components/illustration";
 import { Snippet } from "@/components/snippet";
 
 export const getMDXComponents = (components?: MDXComponents) => ({
@@ -13,6 +14,7 @@ export const getMDXComponents = (components?: MDXComponents) => ({
     Step,
     Steps,
     CodeCompare,
+    Illustration,
     Snippet,
     Popup,
     PopupContent,

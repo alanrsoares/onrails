@@ -29,7 +29,7 @@ type PromiseFactory<T, E> = () => Promise<Result<T, E>>;
  * ```ts
  * const user = ResultAsync.fromPromise(api.getUser(id), toAppError)
  *   .map((u) => u.profile)
- *   .recover(() => ResultAsync.ok(guestProfile));
+ *   .recover(() => ok(guestProfile));   // a sync Result is fine here
  *
  * const r = await user;          // Result<Profile, AppError>
  * ```
@@ -44,7 +44,7 @@ export class ResultAsync<T, E> {
    *
    * @example
    * ```ts
-   * const ra = ResultAsync.fromResult(ok(42));   // ResultAsync<number, never>
+   * const ra = ResultAsync.fromResult(ok(42));   // ResultAsync<42, never>
    * ```
    */
   static fromResult<T, E>(result: Result<T, E>): ResultAsync<T, E> {
@@ -112,7 +112,7 @@ export class ResultAsync<T, E> {
    *
    * @example
    * ```ts
-   * const r = ResultAsync.ok(42);   // ResultAsync<number, never>
+   * const r = ResultAsync.ok(42);   // ResultAsync<42, never>
    * ```
    */
   static ok<const T extends Payload[]>(value: T): ResultAsync<T, never>;
@@ -138,7 +138,7 @@ export class ResultAsync<T, E> {
    *
    * @example
    * ```ts
-   * const r = ResultAsync.err({ kind: "not_found" as const });
+   * const r = ResultAsync.err({ kind: "not_found" });
    * ```
    */
   static err<const E extends Payload[]>(error: E): ResultAsync<never, E>;
@@ -309,7 +309,7 @@ export class ResultAsync<T, E> {
    * ```ts
    * authenticate(req)
    *   .flatMap((user) => loadProfile(user.id))   // ResultAsync
-   *   .flatMap((p) => validate(p));              // sync Result also accepted
+   *   .flatMap(validate);                        // sync Result also accepted
    * ```
    */
   flatMap<U, F = E>(fn: (value: T) => ResultAsync<U, F> | Result<U, F>): ResultAsync<U, E | F> {

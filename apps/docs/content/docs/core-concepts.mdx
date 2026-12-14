@@ -13,6 +13,14 @@ A fallible step has two tracks: the **Ok** track carries the value forward, the
 on the Ok track and short-circuits to Err on the first failure — so the happy
 path reads top-to-bottom with no `try`/`catch` and no `null` checks interleaved.
 
+<Illustration name="railway" />
+
+Each operator works on one track. `map` and `flatMap` see only Ok values, and
+`flatMap` can switch to Err. `mapErr` and `recover` see only errors, and
+`recover` can switch back to Ok.
+
+<Illustration name="operators" />
+
 ```ts twoslash
 import * as R from "@onrails/result";
 

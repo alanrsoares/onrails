@@ -69,7 +69,7 @@ type TupleGuard<R extends readonly unknown[]> = R[number] extends AnyResult
  * @example
  * ```ts
  * const r = combineTuple([ok(1), ok("x")]);
- * // Result<readonly [number, string], never> — no `as const` needed
+ * // Result<readonly [1, "x"], never> — no `as const` needed
  * if (isOk(r)) {
  *   const [n, s] = r.value;   // typed per position
  * }

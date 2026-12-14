@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "snippets": "bun scripts/gen-snippets.ts",
+    "illustrations": "bun scripts/gen-illustrations.ts",
     "predev": "bun scripts/gen-snippets.ts",
     "dev": "next dev",
     "prebuild": "bun scripts/gen-snippets.ts",

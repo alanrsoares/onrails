@@ -174,7 +174,7 @@ export const bimap: {
  * @example
  * ```ts
  * flatMap(parseInput(raw), (data) =>
- *   data.id != null ? ok(data) : err({ kind: "missing_id" as const }),
+ *   data.id != null ? ok(data) : err({ kind: "missing_id" }),
  * );
  * // Result<Data, ParseError | { kind: "missing_id" }>
  * ```
@@ -261,7 +261,7 @@ export const tapErr: {
  *
  * @example
  * ```ts
- * const html = match(parsed, (cfg) => render(cfg), (e) => renderError(e));
+ * const html = match(parsed, render, renderError);
  * ```
  */
 export const match: {
