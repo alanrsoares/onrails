@@ -29,6 +29,19 @@ const name = fromNullable(db.get(id)).map((r) => r.name).unwrapOr("guest");
 
 `at` and `find` are dual-form: `find(items, pred)` or `find(pred)(items)`.
 
+## Fallback and narrowing
+
+`orElse` runs a fallback on `None`; `Some` passes through. `filter` turns a
+`Some` that fails a predicate into `None`; a type-guard predicate narrows `T`.
+Both are dual-form.
+
+```ts
+import { filter, orElse } from "@onrails/maybe";
+
+orElse(fromCache(id), () => fromDisk(id));            // first lookup that hits
+filter(fromNullable(user), (u): u is Admin => u.admin); // Maybe<Admin>
+```
+
 ## Side effects
 
 `tap` runs an effect on the `Some` value, `tapNone` on absence — both pass the
@@ -53,7 +66,7 @@ const user = nullableToResult(row, () => ({ kind: "not_found" as const }));
 
 ## Prototype carriers
 
-`some()` / `none()` return carriers with `map`, `flatMap` / `andThen`, `match`, `unwrapOr`, `tap` and `tapNone` on a non-enumerable prototype; `JSON.stringify` output is unchanged. Data that went through `JSON.parse`, `structuredClone`, spread or `postMessage` is plain: lift it with `Maybe.from` (`MaybeData<T>` is its input). Hand-written `{ _tag: "Some", value }` literals are no longer `Maybe`; run `onrails-codemod <dir> --literals`. See the Redux / immer notes in [@onrails/result](../result/README.md#breaking-changes).
+`some()` / `none()` return carriers with `map`, `flatMap` / `andThen`, `match`, `unwrapOr`, `tap`, `tapNone`, `orElse` and `filter` on a non-enumerable prototype; `JSON.stringify` output is unchanged. Data that went through `JSON.parse`, `structuredClone`, spread or `postMessage` is plain: lift it with `Maybe.from` (`MaybeData<T>` is its input). Hand-written `{ _tag: "Some", value }` literals are no longer `Maybe`; run `onrails-codemod <dir> --literals`. See the Redux / immer notes in [@onrails/result](../result/README.md#breaking-changes).
 
 ## Subpaths
 

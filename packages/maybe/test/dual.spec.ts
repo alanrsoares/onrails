@@ -3,11 +3,13 @@ import { err, ok, type Result } from "@onrails/result";
 import * as fc from "fast-check";
 import { fromResult, nullableToResult, toResult } from "../src/interop.js";
 import {
+  filter,
   flatMap,
   type Maybe,
   map,
   match,
   none,
+  orElse,
   some,
   tap,
   tapNone,
@@ -78,6 +80,22 @@ describe("dual-form equivalence: data-first === curried (maybe.ts)", () => {
     fc.assert(
       fc.property(arbMaybe, (m) => {
         expect(tapNone(m, () => {})).toEqual(tapNone<number>(() => {})(m));
+      }),
+    );
+  });
+
+  it("orElse", () => {
+    fc.assert(
+      fc.property(arbMaybe, arbMaybe, (m, fallback) => {
+        expect(orElse(m, () => fallback)).toEqual(orElse(() => fallback)(m));
+      }),
+    );
+  });
+
+  it("filter", () => {
+    fc.assert(
+      fc.property(arbMaybe, fc.func(fc.boolean()), (m, pred) => {
+        expect(filter(m, pred)).toEqual(filter(pred)(m));
       }),
     );
   });
