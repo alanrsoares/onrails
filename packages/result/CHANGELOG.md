@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.3](https://github.com/alanrsoares/onrails/compare/result-v0.5.2...result-v0.5.3) (2026-12-14)
+
+
+### Features
+
+* **result:** add ResultAsync.never ([#127](https://github.com/alanrsoares/onrails/issues/127)) ([555de2e](https://github.com/alanrsoares/onrails/commit/555de2eb5a5e7770ba7ed923bd184228776d1adc))
+
 ## [0.5.2](https://github.com/alanrsoares/onrails/compare/result-v0.5.1...result-v0.5.2) (2026-11-29)
 
 
