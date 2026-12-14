@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.4.3](https://github.com/alanrsoares/onrails/compare/pattern-v0.4.2...pattern-v0.4.3) (2026-12-14)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @onrails/result bumped to 0.5.3
+
 ## [0.4.2](https://github.com/alanrsoares/onrails/compare/pattern-v0.4.1...pattern-v0.4.2) (2026-11-29)
 
 

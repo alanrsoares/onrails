@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.0.3](https://github.com/alanrsoares/onrails/compare/docgen-v2.0.2...docgen-v2.0.3) (2026-12-14)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @onrails/pattern bumped to 0.4.3
+    * @onrails/result bumped to 0.5.3
+
 ## [2.0.2](https://github.com/alanrsoares/onrails/compare/docgen-v2.0.1...docgen-v2.0.2) (2026-11-29)
 
 

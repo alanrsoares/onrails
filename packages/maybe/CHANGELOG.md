@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.3.3](https://github.com/alanrsoares/onrails/compare/maybe-v0.3.2...maybe-v0.3.3) (2026-12-14)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @onrails/result bumped to 0.5.3
+  * peerDependencies
+    * @onrails/result bumped to 0.5.3
+
 ## [0.3.2](https://github.com/alanrsoares/onrails/compare/maybe-v0.3.1...maybe-v0.3.2) (2026-11-29)
 
 
