@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.3.4](https://github.com/alanrsoares/onrails/compare/codemod-v0.3.3...codemod-v0.3.4) (2026-12-14)
+
+
+### Features
+
+* **codemod:** add --fluent; deprecate /fluent ([#135](https://github.com/alanrsoares/onrails/issues/135)) ([7d9d10d](https://github.com/alanrsoares/onrails/commit/7d9d10d897e6ed8d2da4e60e77c3278fcf377eac)), closes [#130](https://github.com/alanrsoares/onrails/issues/130)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @onrails/maybe bumped to 0.3.4
+    * @onrails/pattern bumped to 0.4.4
+    * @onrails/result bumped to 0.5.4
+
 ## [0.3.3](https://github.com/alanrsoares/onrails/compare/codemod-v0.3.2...codemod-v0.3.3) (2026-12-14)
 
 
