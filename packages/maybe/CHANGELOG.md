@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.3.4](https://github.com/alanrsoares/onrails/compare/maybe-v0.3.3...maybe-v0.3.4) (2026-12-14)
+
+
+### Features
+
+* **codemod:** add --fluent; deprecate /fluent ([#135](https://github.com/alanrsoares/onrails/issues/135)) ([7d9d10d](https://github.com/alanrsoares/onrails/commit/7d9d10d897e6ed8d2da4e60e77c3278fcf377eac)), closes [#130](https://github.com/alanrsoares/onrails/issues/130)
+* **maybe:** add orElse and filter ([#134](https://github.com/alanrsoares/onrails/issues/134)) ([d30f52c](https://github.com/alanrsoares/onrails/commit/d30f52cfd0b0600df28e353840942d38ad5567a9)), closes [#129](https://github.com/alanrsoares/onrails/issues/129)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @onrails/result bumped to 0.5.4
+  * peerDependencies
+    * @onrails/result bumped to 0.5.4
+
 ## [0.3.3](https://github.com/alanrsoares/onrails/compare/maybe-v0.3.2...maybe-v0.3.3) (2026-12-14)
 
 

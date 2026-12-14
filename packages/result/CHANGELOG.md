@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.4](https://github.com/alanrsoares/onrails/compare/result-v0.5.3...result-v0.5.4) (2026-12-14)
+
+
+### Features
+
+* **codemod:** add --fluent; deprecate /fluent ([#135](https://github.com/alanrsoares/onrails/issues/135)) ([7d9d10d](https://github.com/alanrsoares/onrails/commit/7d9d10d897e6ed8d2da4e60e77c3278fcf377eac)), closes [#130](https://github.com/alanrsoares/onrails/issues/130)
+* **result:** infer $ errors in tryGen generator form ([#136](https://github.com/alanrsoares/onrails/issues/136)) ([51108ad](https://github.com/alanrsoares/onrails/commit/51108ad5bfdba899a654a830b91ed5f6b49e2bb3))
+
 ## [0.5.3](https://github.com/alanrsoares/onrails/compare/result-v0.5.2...result-v0.5.3) (2026-12-14)
 
 
