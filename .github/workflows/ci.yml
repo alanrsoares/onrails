@@ -33,6 +33,24 @@ jobs:
         run: bun install --frozen-lockfile
       - name: Check
         run: bun run check
+
+  bench:
+    if: >-
+      github.event_name == 'push' ||
+      github.event_name == 'pull_request' ||
+      (github.event_name == 'pull_request_target' &&
+        github.event.pull_request.user.login == 'github-actions[bot]')
+    name: Bench smoke
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Install
+        run: bun install --frozen-lockfile
+      - name: Build
+        run: bun run build
       - name: Bench (soft smoke)
         run: bun run bench -- --ci
       - name: Upload bench JSON
