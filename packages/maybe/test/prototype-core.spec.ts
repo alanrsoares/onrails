@@ -121,3 +121,10 @@ describe("prototype core: serialization boundary", () => {
     expect(typeof bad.map).toBe("undefined");
   });
 });
+
+describe("shared None", () => {
+  it("every None is one frozen carrier", () => {
+    expect(none<number>().map((n) => n + 1)).toBe(none());
+    expect(Object.isFrozen(none())).toBe(true);
+  });
+});
