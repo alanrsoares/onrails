@@ -4,7 +4,7 @@ Thanks for your interest. The repo is small; the rules are simple.
 
 ## Toolchain
 
-- **Bun ≥ 1.0** is required (`bun install`, `bun test`, `bun run`).
+- **Bun ≥ 1.3.9** is required (`bun install`, `bun test`, `bun run`).
 - All packages publish as **ESM-only**, ship `.ts` sources, target **Node ≥ 18** / **Bun ≥ 1.0** consumers.
 - **Biome** handles lint + format. Run `bun run lint:fix` before pushing.
 
