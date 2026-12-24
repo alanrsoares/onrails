@@ -26,19 +26,62 @@ tester.run("no-promise-result", rule, {
   invalid: [
     {
       code: "function f(): Promise<Result<number, Error>> { return null as any; }",
-      errors: [{ messageId: "use", data: { ok: "number", err: "Error" } }],
-      output: "function f(): ResultAsync<number, Error> { return null as any; }",
+      errors: [
+        {
+          messageId: "use", data: { ok: "number", err: "Error" },
+          suggestions: [
+            {
+              messageId: "useResultAsync",
+              output: "function f(): ResultAsync<number, Error> { return null as any; }",
+            },
+          ],
+        },
+      ],
     },
     {
       // Multi-line wrap — single-regex impl would miss this. AST catches it.
       code: "type X = Promise<\n  Result<\n    string,\n    { kind: 'fail' }\n  >\n>;",
-      errors: [{ messageId: "use" }],
-      output: "type X = ResultAsync<string, { kind: 'fail' }>;",
+      errors: [
+        {
+          messageId: "use",
+          suggestions: [
+            {
+              messageId: "useResultAsync",
+              output: "type X = ResultAsync<string, { kind: 'fail' }>;",
+            },
+          ],
+        },
+      ],
     },
     {
       code: "interface I { run(): Promise<Result<{ id: string }, HttpError>>; }",
-      errors: [{ messageId: "use" }],
-      output: "interface I { run(): ResultAsync<{ id: string }, HttpError>; }",
+      errors: [
+        {
+          messageId: "use",
+          suggestions: [
+            {
+              messageId: "useResultAsync",
+              output: "interface I { run(): ResultAsync<{ id: string }, HttpError>; }",
+            },
+          ],
+        },
+      ],
+    },
+    {
+      // `--fix` must not touch this: an async function cannot return ResultAsync (TS1064)
+      code: "async function f(): Promise<Result<number, Error>> { return ok(1); }",
+      output: null,
+      errors: [
+        {
+          messageId: "use",
+          suggestions: [
+            {
+              messageId: "useResultAsync",
+              output: "async function f(): ResultAsync<number, Error> { return ok(1); }",
+            },
+          ],
+        },
+      ],
     },
   ],
 });
