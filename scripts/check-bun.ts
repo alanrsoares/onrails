@@ -5,7 +5,10 @@
  */
 import { engines } from "../package.json";
 
-if (!Bun.semver.satisfies(Bun.version, engines.bun)) {
+export const isSupported = (version: string): boolean =>
+  Bun.semver.satisfies(version, engines.bun);
+
+if (import.meta.main && !isSupported(Bun.version)) {
   console.error(`✗ Bun ${engines.bun} is required, found ${Bun.version}. Run \`bun upgrade\`.`);
   process.exit(1);
 }
