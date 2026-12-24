@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.4.5](https://github.com/alanrsoares/onrails/compare/pattern-v0.4.4...pattern-v0.4.5) (2026-12-24)
+
+
+### Performance Improvements
+
+* **pattern:** skip compiling one-shot matches ([#140](https://github.com/alanrsoares/onrails/issues/140)) ([16f8f83](https://github.com/alanrsoares/onrails/commit/16f8f83709e059e511063abb5ea17d209265d902))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @onrails/result bumped to 0.5.5
+
 ## [0.4.4](https://github.com/alanrsoares/onrails/compare/pattern-v0.4.3...pattern-v0.4.4) (2026-12-14)
 
 
