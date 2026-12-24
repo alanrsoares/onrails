@@ -5,6 +5,10 @@
  * `MemberExpression`, …). Consumers must use `@typescript-eslint/parser`
  * for TypeScript files; without it the rules never fire.
  */
+import { createRequire } from "node:module";
+
+/** @type {{ version: string }} */
+const { version } = createRequire(import.meta.url)("../package.json");
 
 /**
  * Loose AST-node shape — typescript-eslint nodes (TSTypeReference, …) are not
@@ -51,7 +55,8 @@ const asTsTypeReference = (node) => /** @type {TsTypeReference} */ (/** @type {u
 const noPromiseResult = {
   meta: {
     type: "problem",
-    fixable: "code",
+    // a suggestion, not a fix: the import and the function body have to change with the type
+    hasSuggestions: true,
     docs: {
       description:
         "Disallow Promise<Result<…>> in public signatures — return ResultAsync<T, E> instead.",
@@ -59,6 +64,8 @@ const noPromiseResult = {
     schema: [],
     messages: {
       use: "Promise<Result<{{ok}}, {{err}}>> in public API — return ResultAsync<{{ok}}, {{err}}> and use fromAsync()/tryAsync() at the boundary.",
+      useResultAsync:
+        "Change the type to ResultAsync<{{ok}}, {{err}}> (then update the import and the body).",
     },
   },
   create(context) {
@@ -82,7 +89,13 @@ const noPromiseResult = {
           node,
           messageId: "use",
           data: { ok: okText, err: errText },
-          fix: (fixer) => fixer.replaceText(node, `ResultAsync<${okText}, ${errText}>`),
+          suggest: [
+            {
+              messageId: "useResultAsync",
+              data: { ok: okText, err: errText },
+              fix: (fixer) => fixer.replaceText(node, `ResultAsync<${okText}, ${errText}>`),
+            },
+          ],
         });
       },
     };
@@ -562,11 +575,11 @@ const carrierSinksNeedFrom = {
   },
 };
 
-/** @type {import('eslint').ESLint.Plugin} */
+/** @satisfies {import('eslint').ESLint.Plugin} */
 const plugin = {
   meta: {
     name: "@onrails/eslint-plugin",
-    version: "0.0.0",
+    version,
   },
   rules: {
     "no-promise-result": noPromiseResult,
@@ -577,9 +590,8 @@ const plugin = {
   },
 };
 
-export default plugin;
-
 export const configs = {
+  /** @type {import('eslint').Linter.Config} */
   recommended: {
     plugins: {
       "@onrails/result": plugin,
@@ -593,3 +605,5 @@ export const configs = {
     },
   },
 };
+
+export default Object.assign(plugin, { configs });
