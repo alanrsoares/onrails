@@ -173,6 +173,7 @@ const DEPRECATED_CALL_RENAMES = new Map([
 const noDeprecatedSynonyms = {
   meta: {
     type: "suggestion",
+    hasSuggestions: true,
     docs: {
       description:
         "Flag deprecated railway/maybe synonyms (chain, fold, getOrElse, of, …) and suggest the canonical onrails names. Matching is name-based; same-named functions from other libraries are flagged too.",
@@ -182,6 +183,7 @@ const noDeprecatedSynonyms = {
       rename: "{{name}}() is a deprecated onrails synonym — use {{canonical}}() instead.",
       narrowGuard:
         "Deprecated .{{name}}() method — await the ResultAsync and narrow with the {{name}}() free function instead.",
+      renameMethod: "Rename .{{name}}() to .{{canonical}}().",
     },
   },
   create(context) {
@@ -203,11 +205,24 @@ const noDeprecatedSynonyms = {
         const name = callee.property.name;
         const canonical = DEPRECATED_METHOD_RENAMES.get(name);
         if (!canonical) return;
-        context.report(
-          canonical === name
-            ? { node, messageId: "narrowGuard", data: { name } }
-            : { node, messageId: "rename", data: { name, canonical } },
-        );
+        if (canonical === name) {
+          context.report({ node, messageId: "narrowGuard", data: { name } });
+          return;
+        }
+        const data = { name, canonical };
+        context.report({
+          node,
+          messageId: "rename",
+          data,
+          // not a fix: the match is by name, so this can be lodash's `_.chain()`
+          suggest: [
+            {
+              messageId: "renameMethod",
+              data,
+              fix: (fixer) => fixer.replaceText(callee.property, canonical),
+            },
+          ],
+        });
       },
     };
   },
@@ -383,6 +398,8 @@ const CARRIER_SINK_METHODS = new Set(["json"]);
  * @property {LooseExpr} [property]
  * @property {LooseExpr} [typeAnnotation]
  * @property {LooseExpr} [typeName]
+ * @property {LooseExpr & { params?: LooseExpr[] }} [typeArguments]
+ * @property {LooseExpr & { params?: LooseExpr[] }} [typeParameters]
  */
 
 /**
@@ -417,20 +434,26 @@ const isCarrierType = (typeNode) =>
   CARRIER_TYPES.has(typeNode.typeName.name ?? "");
 
 /**
- * `Promise<Result<…>>` / `Promise<Maybe<…>>` or a bare carrier: what an `async` function annotated
- * with a carrier return type looks like.
+ * The type arguments of a type reference or call; older parsers call them `typeParameters`.
+ *
+ * @param {LooseExpr | null | undefined} node
+ * @returns {(LooseExpr & { params?: LooseExpr[] }) | undefined}
+ */
+const typeArgs = (node) => node?.typeArguments ?? node?.typeParameters;
+
+/**
+ * The carrier type a function returns: `Result<…>` itself, or the one inside `Promise<Result<…>>`,
+ * which is what an `async` function has.
  *
  * @param {LooseExpr | null | undefined} typeNode
- * @returns {boolean}
+ * @returns {LooseExpr | undefined}
  */
-const isCarrierReturn = (typeNode) => {
-  if (isCarrierType(typeNode)) return true;
-  if (typeNode?.type !== "TSTypeReference" || typeNode.typeName?.name !== "Promise") return false;
-  const args = /** @type {{ params?: LooseExpr[] }} */ (
-    /** @type {{ typeArguments?: unknown; typeParameters?: unknown }} */ (typeNode).typeArguments ??
-      /** @type {{ typeParameters?: unknown }} */ (typeNode).typeParameters
-  );
-  return isCarrierType(args?.params?.[0]);
+const returnedCarrier = (typeNode) => {
+  const inner =
+    typeNode?.type === "TSTypeReference" && typeNode.typeName?.name === "Promise"
+      ? typeArgs(typeNode)?.params?.[0]
+      : typeNode;
+  return isCarrierType(inner) ? (inner ?? undefined) : undefined;
 };
 
 /**
@@ -467,13 +490,8 @@ const isSinkValue = (context, node) => {
 };
 
 /** `res.json<Result<…>>()`: the carrier is named through the call's type argument. */
-const hasCarrierTypeArgument = (/** @type {LooseExpr} */ node) => {
-  const call =
-    /** @type {{ typeArguments?: { params?: LooseExpr[] }; typeParameters?: { params?: LooseExpr[] } }} */ (
-      /** @type {unknown} */ (node)
-    );
-  return isCarrierType((call.typeArguments ?? call.typeParameters)?.params?.[0]);
-};
+const hasCarrierTypeArgument = (/** @type {LooseExpr} */ node) =>
+  isCarrierType(typeArgs(node)?.params?.[0]);
 
 // an `as Result<…>` / `as Maybe<…>` expression is already reported by the TSAsExpression
 // visitor; any other cast (`as any`) must not hide the carrier type around it
@@ -484,7 +502,11 @@ const isCarrierCast = (/** @type {LooseExpr | null | undefined} */ e) =>
  * Builds the check for a value flowing into a function's carrier-typed return.
  *
  * @param {import('eslint').Rule.RuleContext} context
- * @param {(node: import('eslint').Rule.Node) => void} report
+ * @param {(
+ *   node: import('eslint').Rule.Node,
+ *   typeNode: LooseExpr,
+ *   value: LooseExpr | null | undefined,
+ * ) => void} report
  */
 const returnCheck =
   (context, report) =>
@@ -497,15 +519,53 @@ const returnCheck =
     const returnType = /** @type {{ returnType?: { typeAnnotation?: LooseExpr } }} */ (
       /** @type {unknown} */ (fn)
     ).returnType?.typeAnnotation;
-    if (isCarrierReturn(returnType) && !isCarrierCast(value) && isSinkValue(context, value)) {
-      report(at);
+    const carrier = returnedCarrier(returnType);
+    if (carrier && !isCarrierCast(value) && isSinkValue(context, value)) {
+      report(at, carrier, value);
     }
   };
+
+/**
+ * Suggests `Result.from(…)` / `Maybe.from(…)` around a reported value. Only for a sink call that
+ * yields plain data on the spot: a variable or an un-awaited `.json()` needs more than a wrapper.
+ *
+ * @param {import('eslint').Rule.RuleContext} context
+ * @param {LooseExpr | null | undefined} typeNode
+ * @param {LooseExpr | null | undefined} value
+ * @returns {import('eslint').Rule.SuggestionReportDescriptor[]}
+ */
+const liftSuggestions = (context, typeNode, value) => {
+  const carrier = typeNode?.typeName?.name;
+  if (!carrier || !value) return [];
+  let data = value;
+  // the cast goes: `from` takes the carrier's data type, not the carrier, `any` or `unknown`
+  while (data.type === "TSAsExpression" && data.expression) data = data.expression;
+  const isPlainData =
+    data.type === "AwaitExpression" ||
+    (data.type === "CallExpression" &&
+      !CARRIER_SINK_METHODS.has(data.callee?.property?.name ?? ""));
+  if (!isPlainData) return [];
+  const text = (/** @type {LooseExpr} */ n) => context.sourceCode.getText(/** @type {never} */ (n));
+  // an `as Result<T, E>` cast is replaced, so its type arguments move to `from`
+  const args = isCarrierCast(value) ? typeArgs(typeNode) : undefined;
+  return [
+    {
+      messageId: "wrapInFrom",
+      data: { carrier },
+      fix: (fixer) =>
+        fixer.replaceText(
+          /** @type {never} */ (value),
+          `${carrier}.from${args ? text(args) : ""}(${text(data)})`,
+        ),
+    },
+  ];
+};
 
 /** @type {import('eslint').Rule.RuleModule} */
 const carrierSinksNeedFrom = {
   meta: {
     type: "problem",
+    hasSuggestions: true,
     docs: {
       description:
         "Disallow plain data from JSON.parse/structuredClone/.json() being typed as Result/Maybe without Result.from/Maybe.from.",
@@ -514,18 +574,28 @@ const carrierSinksNeedFrom = {
     messages: {
       needsFrom:
         "Data from JSON.parse/structuredClone/.json() is typed as Result/Maybe but carries no methods — lift it with Result.from / Maybe.from.",
+      wrapInFrom: "Wrap in {{carrier}}.from() ({{carrier}} must be a value import).",
     },
   },
   create(context) {
-    /** @param {import('eslint').Rule.Node} node */
-    const report = (node) => context.report({ node, messageId: "needsFrom" });
+    /**
+     * @param {import('eslint').Rule.Node} node
+     * @param {LooseExpr | null} [typeNode] the type that names the carrier
+     * @param {LooseExpr | null} [value] the expression to lift
+     */
+    const report = (node, typeNode, value) =>
+      context.report({
+        node,
+        messageId: "needsFrom",
+        suggest: liftSuggestions(context, typeNode, value),
+      });
     const checkReturn = returnCheck(context, report);
 
     return {
       TSAsExpression(/** @type {import('eslint').Rule.Node} */ node) {
         const expr = /** @type {LooseExpr} */ (/** @type {unknown} */ (node));
         if (isCarrierType(expr.typeAnnotation) && isSinkValue(context, expr.expression)) {
-          report(node);
+          report(node, expr.typeAnnotation, expr);
         }
       },
       VariableDeclarator(/** @type {import('eslint').Rule.Node} */ node) {
@@ -538,7 +608,7 @@ const carrierSinksNeedFrom = {
           isCarrierType(decl.id.typeAnnotation?.typeAnnotation) &&
           isSinkValue(context, decl.init)
         ) {
-          report(node);
+          report(node, decl.id.typeAnnotation?.typeAnnotation, decl.init);
         }
       },
       AssignmentPattern(/** @type {import('eslint').Rule.Node} */ node) {
@@ -551,7 +621,7 @@ const carrierSinksNeedFrom = {
           isCarrierType(pattern.left.typeAnnotation?.typeAnnotation) &&
           isSinkValue(context, pattern.right)
         ) {
-          report(node);
+          report(node, pattern.left.typeAnnotation?.typeAnnotation, pattern.right);
         }
       },
       ReturnStatement(/** @type {import('eslint').Rule.Node} */ node) {

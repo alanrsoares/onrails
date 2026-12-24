@@ -32,11 +32,25 @@ tester.run("no-deprecated-synonyms", rule, {
   invalid: [
     {
       code: "const x = result.chain(fn);",
-      errors: [{ messageId: "rename" }],
+      errors: [
+        {
+          messageId: "rename",
+          suggestions: [
+            { messageId: "renameMethod", output: "const x = result.flatMap(fn);" },
+          ],
+        },
+      ],
     },
     {
       code: "const x = result?.chain(fn);",
-      errors: [{ messageId: "rename" }],
+      errors: [
+        {
+          messageId: "rename",
+          suggestions: [
+            { messageId: "renameMethod", output: "const x = result?.flatMap(fn);" },
+          ],
+        },
+      ],
     },
     {
       code: "if (asyncResult.isOk()) { go(); }",
