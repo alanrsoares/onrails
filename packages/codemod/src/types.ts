@@ -14,6 +14,8 @@ export type FileChange = {
   after: number;
   changed: boolean;
   warnings: readonly Warning[];
+  /** Hunks from the file on disk to the rewrite; dry runs only. */
+  diff?: string;
 };
 export type Edit = { start: number; end: number; text: string; imports: readonly string[] };
 export type ChainStep = { method: string; argsText: string; argCount: number };
@@ -35,7 +37,7 @@ export type ModeStrategy = {
   countAfter: (next: string) => number;
 };
 
-export type PkgChange = { path: string; removed: string[]; addedAs: string };
+export type PkgChange = { path: string; removed: string[]; addedAs: string; diff?: string };
 export type PkgUpdate = { json: Record<string, unknown>; removed: readonly string[] };
 export type ComputedPkg = {
   json: Record<string, unknown>;

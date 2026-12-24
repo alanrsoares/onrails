@@ -30,6 +30,25 @@ describe("codemod CLI", () => {
     expect(await read("a.ts")).toBe(NEVERTHROW);
   });
 
+  it("--dry prints the changes and writes nothing", async () => {
+    const { code, out } = run(dir, "--dry");
+    expect(code).toBe(0);
+    expect(out).toContain(
+      '-import { ok } from "neverthrow";\n+import { ok } from "@onrails/result/compat/neverthrow";\n',
+    );
+    expect(out).toContain('+    "@onrails/result":');
+    expect(out).not.toContain("diff --git");
+    expect(await read("a.ts")).toBe(NEVERTHROW);
+  });
+
+  it("--dry still lists files when git is missing", () => {
+    const p = Bun.spawnSync([process.execPath, ENTRY, dir, "--dry"], {
+      env: { PATH: "/nonexistent" },
+    });
+    expect(p.exitCode).toBe(0);
+    expect(p.stdout.toString()).toContain("a.ts  (1 import)\n(no diff: git is not available)");
+  });
+
   it("depends on the published @onrails/result by default", async () => {
     const { version } = await Bun.file(RESULT_PKG).json();
     expect(run(dir).code).toBe(0);
