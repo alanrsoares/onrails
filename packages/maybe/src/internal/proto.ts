@@ -97,6 +97,9 @@ class NoneImpl<T> implements MaybeMethods<T> {
 }
 
 export const newSome = <T>(value: T): Maybe<T> => new SomeImpl(value);
-/** `None` holds no data, so every empty maybe shares one frozen carrier. */
+/**
+ * `None` holds no data, so one frozen carrier serves them all. Each published
+ * entry bundles its own copy: compare with `isNone`, not `===`.
+ */
 const NONE = Object.freeze(new NoneImpl<never>());
 export const newNone = <T>(): Maybe<T> => NONE as Maybe<T>;
