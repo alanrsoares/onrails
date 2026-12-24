@@ -31,7 +31,7 @@ class OkImpl<T, E> implements ResultMethods<T, E> {
     return new OkImpl<U, E>(fn(this.value));
   }
   mapErr<F>(_fn: (error: E) => F): Result<T, F> {
-    return new OkImpl<T, F>(this.value);
+    return retag<T, F>(this);
   }
   flatMap<U, F>(fn: (value: T) => Result<U, F>): Result<U, E | F> {
     return fn(this.value);
@@ -40,7 +40,7 @@ class OkImpl<T, E> implements ResultMethods<T, E> {
     return fn(this.value);
   }
   recover<F>(_fn: (error: E) => Result<T, F>): Result<T, F> {
-    return new OkImpl<T, F>(this.value);
+    return retag<T, F>(this);
   }
   tap(fn: (value: T) => void): Result<T, E> {
     fn(this.value);
@@ -68,16 +68,16 @@ class ErrImpl<T, E> implements ResultMethods<T, E> {
     return `Err(${inspect(this.error, options)})`;
   }
   map<U>(_fn: (value: T) => U): Result<U, E> {
-    return new ErrImpl<U, E>(this.error);
+    return retag<U, E>(this);
   }
   mapErr<F>(fn: (error: E) => F): Result<T, F> {
     return new ErrImpl<T, F>(fn(this.error));
   }
   flatMap<U, F>(_fn: (value: T) => Result<U, F>): Result<U, E | F> {
-    return new ErrImpl<U, E | F>(this.error);
+    return retag<U, E | F>(this);
   }
   andThen<U, F>(_fn: (value: T) => Result<U, F>): Result<U, E | F> {
-    return new ErrImpl<U, E | F>(this.error);
+    return retag<U, E | F>(this);
   }
   recover<F>(fn: (error: E) => Result<T, F>): Result<T, F> {
     return fn(this.error);
@@ -96,6 +96,12 @@ class ErrImpl<T, E> implements ResultMethods<T, E> {
     return defaultValue;
   }
 }
+
+/**
+ * Reuse a carrier whose other channel is phantom: an `Err` holds no `T` and an
+ * `Ok` holds no `E`, so a pass-through needs no new allocation.
+ */
+const retag = <T, E>(carrier: unknown): Result<T, E> => carrier as Result<T, E>;
 
 export const newOk = <T, E>(value: T): Result<T, E> => new OkImpl<T, E>(value);
 export const newErr = <T, E>(error: E): Result<T, E> => new ErrImpl<T, E>(error);
