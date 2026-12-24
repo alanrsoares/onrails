@@ -3,25 +3,16 @@ name: CI
 on:
   push:
     branches: [main]
+  # GitHub holds this run on release-please PRs (action_required): approve it by hand.
   pull_request:
-    branches: [main]
-  # release-please PRs are opened by github-actions[bot]; GITHUB_TOKEN skips pull_request.
-  pull_request_target:
     branches: [main]
 
 concurrency:
-  # Include event_name so pull_request and pull_request_target don't share a
-  # group — otherwise the (skipped) target run cancels the real pull_request run.
-  group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
   check:
-    if: >-
-      github.event_name == 'push' ||
-      github.event_name == 'pull_request' ||
-      (github.event_name == 'pull_request_target' &&
-        github.event.pull_request.user.login == 'github-actions[bot]')
     name: Typecheck, lint, test
     runs-on: ubuntu-latest
     steps:
@@ -35,11 +26,6 @@ jobs:
         run: bun run check
 
   bench:
-    if: >-
-      github.event_name == 'push' ||
-      github.event_name == 'pull_request' ||
-      (github.event_name == 'pull_request_target' &&
-        github.event.pull_request.user.login == 'github-actions[bot]')
     name: Bench smoke
     runs-on: ubuntu-latest
     steps:
