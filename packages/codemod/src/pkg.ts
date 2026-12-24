@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { type Maybe, match, none, some } from "@onrails/maybe";
 import { type Result, ResultAsync, trySync } from "@onrails/result";
 import { DEP_KEYS } from "./constants.js";
-import { readFileText, toError, writeFileText } from "./io.js";
+import { diffWithDisk, readFileText, toError, writeFileText } from "./io.js";
 import type { ComputedPkg, PkgChange, PkgUpdate } from "./types.js";
 
 const reorderDeps = (deps: Record<string, string>): Record<string, string> =>
@@ -68,9 +68,10 @@ export const rewritePkg = (
         replaceNeverthrowDep(json, depSpec),
         (c) => {
           const change = toPkgChange(path, c);
+          const next = `${JSON.stringify(c.json, null, 2)}\n`;
           return dry
-            ? ResultAsync.ok<Maybe<PkgChange>, Error>(some(change))
-            : writeFileText(path, `${JSON.stringify(c.json, null, 2)}\n`).map(() => some(change));
+            ? diffWithDisk(path, next).map((diff) => some({ ...change, diff }))
+            : writeFileText(path, next).map(() => some(change));
         },
         () => ResultAsync.ok<Maybe<PkgChange>, Error>(none()),
       ),

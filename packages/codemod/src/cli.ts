@@ -6,7 +6,7 @@ import { err, isErr, ok, type Result, ResultAsync, tryAsync } from "@onrails/res
 import { Glob } from "bun";
 import { CODE_EXT, JSX_EXT, SKIP } from "./constants.js";
 import { computeFileChange, toFileChange } from "./file-change.js";
-import { readFileText, toError, writeFileText } from "./io.js";
+import { diffWithDisk, readFileText, toError, writeFileText } from "./io.js";
 import { localDepSpec, publishedDepSpec, rewritePkg } from "./pkg.js";
 import type { ArgState, Args, FileChange, Mode, PkgChange } from "./types.js";
 
@@ -70,9 +70,10 @@ const rewriteCode = (
       computeFileChange(src, mode, JSX_EXT.test(path)),
       (c) => {
         const change = toFileChange(path, c);
-        return c.changed && !dry
-          ? writeFileText(path, c.next).map(() => Maybe.some(change))
-          : ResultAsync.ok<Maybe.Maybe<FileChange>, Error>(Maybe.some(change));
+        if (!c.changed) return ResultAsync.ok<Maybe.Maybe<FileChange>, Error>(Maybe.some(change));
+        return dry
+          ? diffWithDisk(path, c.next).map((diff) => Maybe.some({ ...change, diff }))
+          : writeFileText(path, c.next).map(() => Maybe.some(change));
       },
       () => ResultAsync.ok<Maybe.Maybe<FileChange>, Error>(Maybe.none()),
     ),
@@ -110,11 +111,13 @@ const printReport = (
     for (const warning of c.warnings) {
       console.log(`    TODO line ${warning.line}: ${warning.label}: ${warning.text}`);
     }
+    if (c.diff) console.log(c.diff);
   }
   if (mode === "compat") {
     console.log(`[${label}] package.json updated: ${pkgChanges.length}`);
     for (const c of pkgChanges) {
       console.log(`  ${relative(target, c.path)}  [${c.removed.join(", ")}] -> ${c.addedAs}`);
+      if (c.diff) console.log(c.diff);
     }
   }
   if (dry) console.log(`[${label}] no files written. re-run without --dry to apply.`);
