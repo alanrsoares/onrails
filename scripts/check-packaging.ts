@@ -86,9 +86,22 @@ console.log(`✓ exports/entries in sync and emitted (${PACKAGES.length} package
 // tool version.
 const bin = `${process.cwd()}/node_modules/.bin`;
 
-for (const pkg of PACKAGES) {
-  await $`${bin}/publint --strict`.cwd(`packages/${pkg}`);
-  // `node16` only: every package declares `engines.node >= 18`, and node10
-  // resolution cannot see `exports` subpaths at all.
-  await $`${bin}/attw --pack --profile node16`.cwd(`packages/${pkg}`);
+const verdicts = await Promise.all(
+  PACKAGES.map(async (pkg) => {
+    const cwd = `packages/${pkg}`;
+    const lint = await $`${bin}/publint --strict`.cwd(cwd).nothrow().quiet();
+    // `node16` only: every package declares `engines.node >= 18`, and node10
+    // resolution cannot see `exports` subpaths at all.
+    const types = await $`${bin}/attw --pack --profile node16`.cwd(cwd).nothrow().quiet();
+    return { pkg, runs: [lint, types] };
+  }),
+);
+
+let failed = false;
+for (const { pkg, runs } of verdicts) {
+  for (const run of runs) {
+    console.log(`${pkg}:\n${run.stdout}${run.stderr}`);
+    if (run.exitCode !== 0) failed = true;
+  }
 }
+if (failed) process.exit(1);
