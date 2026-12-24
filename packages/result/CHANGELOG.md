@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.5](https://github.com/alanrsoares/onrails/compare/result-v0.5.4...result-v0.5.5) (2026-12-24)
+
+
+### Performance Improvements
+
+* **result:** reuse carrier on pass-through ([#142](https://github.com/alanrsoares/onrails/issues/142)) ([a23f79f](https://github.com/alanrsoares/onrails/commit/a23f79f0ef543eb0e1fd4e4addc39709e324c500))
+
 ## [0.5.4](https://github.com/alanrsoares/onrails/compare/result-v0.5.3...result-v0.5.4) (2026-12-14)
 
 

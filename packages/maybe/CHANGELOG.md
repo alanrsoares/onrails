@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.3.5](https://github.com/alanrsoares/onrails/compare/maybe-v0.3.4...maybe-v0.3.5) (2026-12-24)
+
+
+### Performance Improvements
+
+* **maybe:** share one frozen None ([#139](https://github.com/alanrsoares/onrails/issues/139)) ([8773377](https://github.com/alanrsoares/onrails/commit/877337731d80cc508e3f8b2c34915fc3fe4dbd7b))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @onrails/result bumped to 0.5.5
+  * peerDependencies
+    * @onrails/result bumped to 0.5.5
+
 ## [0.3.4](https://github.com/alanrsoares/onrails/compare/maybe-v0.3.3...maybe-v0.3.4) (2026-12-14)
 
 

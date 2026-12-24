@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.3.5](https://github.com/alanrsoares/onrails/compare/codemod-v0.3.4...codemod-v0.3.5) (2026-12-24)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @onrails/maybe bumped to 0.3.5
+    * @onrails/pattern bumped to 0.4.5
+    * @onrails/result bumped to 0.5.5
+
 ## [0.3.4](https://github.com/alanrsoares/onrails/compare/codemod-v0.3.3...codemod-v0.3.4) (2026-12-14)
 
 
