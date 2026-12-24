@@ -24,7 +24,7 @@ npx skills add alanrsoares/onrails@railway-do-notation
 
 ## Toolchain
 
-- **Bun ≥ 1.0**. Use `bun`, `bun run`, `bun test`, `bunx`. No npm/yarn/pnpm.
+- **Bun ≥ 1.3.9**. Use `bun`, `bun run`, `bun test`, `bunx`. No npm/yarn/pnpm.
 - **Biome** for lint + format ([`biome.json`](biome.json)). Root config dogfoods `@onrails/biome-plugin` grit rules (with `result` internals excluded). Run `bun lint:fix` before pushing.
 - **TypeScript strict** — `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `verbatimModuleSyntax` ([`tsconfig.base.json`](tsconfig.base.json)).
 - **`bun:test`** runtime; **`ts-expect`** (`expectType` / `TypeEqual`) compile-time.
