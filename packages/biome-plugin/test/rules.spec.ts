@@ -39,7 +39,7 @@ interface Diagnostic {
   message?: string;
   category?: string;
   severity?: string;
-  location?: { path?: string };
+  location?: { path?: string; start?: { line?: number } };
 }
 
 interface Report {
@@ -68,12 +68,22 @@ describe("no-unsafe-unwrap", () => {
     const diags = diagnosticsFor("invalid/unsafe-unwrap.ts");
     expect(diags.some((d) => messageOf(d).includes("Avoid _unsafeUnwrap*"))).toBe(true);
   });
+
+  test("flags optional-chained calls and calls with arguments", () => {
+    const diags = diagnosticsFor("invalid/unsafe-unwrap-forms.ts");
+    expect(diags.map((d) => d.location?.start?.line)).toEqual([4, 5, 6, 7]);
+  });
 });
 
 describe("no-deprecated-synonyms", () => {
   test("flags deprecated synonyms and methods", () => {
     const diags = diagnosticsFor("invalid/deprecated-synonyms.ts");
     expect(diags.some((d) => messageOf(d).includes("Avoid deprecated onrails synonyms"))).toBe(true);
+  });
+
+  test("flags synonyms when the onrails import is not the first import", () => {
+    const diags = diagnosticsFor("invalid/synonyms-late-import.ts");
+    expect(diags.map((d) => d.location?.start?.line)).toEqual([7, 8]);
   });
 });
 

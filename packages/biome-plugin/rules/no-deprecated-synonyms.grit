@@ -38,8 +38,8 @@ or {
   `$x?.isErr()`
 } as $call where {
   $call <: within JsModule(items = $items),
-  $items <: contains JsModuleSource() as $source,
-  $source <: r".*@onrails/.*",
+  // the source test must sit inside `contains`: outside it, only the file's first import is tested
+  $items <: contains JsModuleSource() as $source where { $source <: r".*@onrails/.*" },
   or {
     { $call <: or { `$_.chain($_)`, `$_?.chain($_)` }, $kind = "safe" },
     { $kind = "unsafe" }
