@@ -11,7 +11,7 @@ Lightweight matching for **owned** tagged unions and finite domain states. Inspi
 
 ## Builder lifetime
 
-`MatchBuilder` is **linear-only**: each `.with` / `.withOneOf` / `.returnType` mutates the same case list in place. Do not fork an intermediate builder into two chains — share a hoisted curried matcher or build two full matchers instead. Patterns are compiled once at `.with` time (single-key discriminants skip per-test `Object.keys`).
+`MatchBuilder` is **linear-only**: each `.with` / `.withOneOf` / `.returnType` mutates the same case list in place. Do not fork an intermediate builder into two chains — share a hoisted curried matcher or build two full matchers instead. A data-first `match(value)` runs once, so it tests the raw patterns and compiles nothing. A curried matcher compiles its patterns once, when `.exhaustive()` / `.otherwise()` settles it.
 
 ## Handler narrowing
 
