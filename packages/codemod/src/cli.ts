@@ -21,7 +21,7 @@ const applyArg = (s: ArgState, a: string): ArgState =>
     .with("--literals", () => ({ ...s, modes: [...s.modes, "literals"] }))
     .with("--fluent", () => ({ ...s, modes: [...s.modes, "fluent"] }))
     .with(
-      (x) => x.startsWith(ONRAILS_FLAG),
+      (x) => x.startsWith(ONRAILS_FLAG) && x !== ONRAILS_FLAG,
       (x) => ({ ...s, onrails: resolve(x.slice(ONRAILS_FLAG.length)) }),
     )
     .with(

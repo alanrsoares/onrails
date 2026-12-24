@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+import * as Maybe from "@onrails/maybe";
 import { none } from "@onrails/maybe";
 import { computeFileChange, toFileChange } from "../src/file-change.js";
 
@@ -47,6 +48,36 @@ describe("computeFileChange — native mode", () => {
     if (m._tag !== "Some") return;
     expect(m.value.changed).toBe(false);
     expect(m.value.warnings.map((w) => w.label)).toContain("compat value/error property");
+  });
+});
+
+describe("computeFileChange native import check", () => {
+  const CALL = "export const open = door.isOk();\n";
+  const changed = (src: string) =>
+    Maybe.match(
+      computeFileChange(src, "native"),
+      (c) => c.changed,
+      () => false,
+    );
+
+  it.each([
+    { label: "no space after from", head: 'import { ok } from"@onrails/result";' },
+    {
+      label: "comment before the specifier",
+      head: 'import { ok } from /* n */ "@onrails/result";',
+    },
+    { label: "re-export", head: 'export { ok } from "@onrails/result";' },
+    { label: "dynamic import", head: 'const r = await import("@onrails/result");' },
+  ])("rewrites with an import: $label", ({ head }) => {
+    expect(changed(`${head}\n${CALL}`)).toBe(true);
+  });
+
+  it.each([
+    { label: "comment", head: '// from "@onrails/result"' },
+    { label: "string", head: "const s = 'from \"@onrails/result\"';" },
+    { label: "similar package name", head: 'import { ok } from "@onrailsx/result";' },
+  ])("leaves the file alone without one: $label", ({ head }) => {
+    expect(changed(`${head}\n${CALL}`)).toBe(false);
   });
 });
 

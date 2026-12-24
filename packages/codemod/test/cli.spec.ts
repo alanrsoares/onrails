@@ -45,6 +45,11 @@ describe("parseArgs", () => {
     },
     { label: "unknown short flag", argv: ["/tmp/app", "-x"], message: "unknown option: -x" },
     {
+      label: "empty path",
+      argv: ["/tmp/app", "--onrails="],
+      message: "unknown option: --onrails=",
+    },
+    {
       label: "two modes",
       argv: ["/tmp/app", "--fluent", "--literals"],
       message: "pick one mode, got: fluent, literals",

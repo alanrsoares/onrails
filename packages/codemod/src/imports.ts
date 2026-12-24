@@ -59,9 +59,25 @@ export function rewriteCompatImportsToNative(src: string): string {
     );
 }
 
-export function addNativeValueImports(src: string, imports: readonly string[]): string {
+/** Drops `names` from `import type { … }` clauses: a value import of the same name would clash. */
+const dropTypeImports = (src: string, names: readonly string[]): string =>
+  src.replace(
+    new RegExp(
+      String.raw`import\s+type\s+\{\s*([^}]+?)\s*\}(\s+from\s+(['"])${NATIVE_SPEC}\3\s*?;?(?:\r?\n)?)`,
+      "g",
+    ),
+    (full: string, specifiers: string, tail: string) => {
+      const all = splitImportNames(specifiers);
+      const kept = all.filter((s) => !names.includes(s));
+      if (kept.length === all.length) return full;
+      return kept.length === 0 ? "" : `import type { ${kept.join(", ")} }${tail}`;
+    },
+  );
+
+export function addNativeValueImports(source: string, imports: readonly string[]): string {
   const names = [...new Set(imports)].sort();
-  if (names.length === 0) return src;
+  if (names.length === 0) return source;
+  const src = dropTypeImports(source, names);
   const importRe = new RegExp(
     String.raw`import\s+\{\s*([^}]*?)\s*\}\s+from\s+(['"])${NATIVE_SPEC.replaceAll("/", String.raw`\/`)}\2\s*;?`,
   );
