@@ -212,3 +212,22 @@ describe("data-first match on nullish input", () => {
     expect(fn("x")).toBe("x");
   });
 });
+
+describe("data-first and curried agree", () => {
+  type Row = { kind: "a" | "b"; on?: boolean | undefined };
+  it.each([
+    { label: "multi-key hit", row: { kind: "a", on: true } as Row, expected: "a-on" },
+    { label: "multi-key miss falls to single key", row: { kind: "a" } as Row, expected: "a" },
+    { label: "explicit undefined", row: { kind: "b", on: undefined } as Row, expected: "b" },
+  ])("$label", ({ row, expected }) => {
+    const curried = match<Row>()
+      .with({ kind: "a", on: true }, () => "a-on")
+      .with({ kind: "a" }, () => "a")
+      .otherwise(() => "b");
+    const dataFirst = match(row)
+      .with({ kind: "a", on: true }, () => "a-on")
+      .with({ kind: "a" }, () => "a")
+      .otherwise(() => "b");
+    expect([dataFirst, curried(row)]).toEqual([expected, expected]);
+  });
+});

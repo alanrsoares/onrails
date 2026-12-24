@@ -29,9 +29,11 @@ type ObjectPattern<T> = T extends object ? Partial<T> : never;
 type PatternGuard<T> = (input: T) => boolean;
 
 type Case<T, R> = {
-  readonly test: (input: T) => boolean;
+  readonly pattern: Pattern<T>;
   readonly run: (input: T) => R;
 };
+
+type Test<T> = (input: T) => boolean;
 
 const isGuard = <T>(pattern: Pattern<T>): pattern is PatternGuard<T> =>
   typeof pattern === "function";
@@ -39,39 +41,35 @@ const isGuard = <T>(pattern: Pattern<T>): pattern is PatternGuard<T> =>
 const isPatternObject = (pattern: unknown): pattern is Record<string, unknown> =>
   typeof pattern === "object" && pattern !== null;
 
+/** Test one pattern against an input, without allocating. */
+const matches = <T>(pattern: Pattern<T>, input: T): boolean => {
+  if (isGuard(pattern)) return pattern(input);
+  if (!isPatternObject(pattern)) return input === pattern;
+  if (typeof input !== "object" || input === null) return false;
+  const expected: Record<string, unknown> = pattern;
+  const actual = input as Record<string, unknown>;
+  for (const key in expected) {
+    if (Object.hasOwn(expected, key) && actual[key] !== expected[key]) return false;
+  }
+  return true;
+};
+
 /**
- * Compile a pattern into a reusable predicate once at `.with` time.
- * Single-key object patterns (the common discriminant shape) skip
- * `Object.keys` on every test.
+ * Compile a pattern for a reusable matcher, which tests it many times. A
+ * data-first match runs once and tests the raw pattern instead.
  */
-const compileTest = <T>(pattern: Pattern<T>): ((input: T) => boolean) => {
+const compileTest = <T>(pattern: Pattern<T>): Test<T> => {
   if (isGuard(pattern)) return pattern;
-  if (!isPatternObject(pattern)) {
-    return (input) => input === pattern;
-  }
-  const patternRecord = pattern as Record<string, unknown>;
-  const keys = Object.keys(patternRecord);
-  if (keys.length === 0) {
-    return (input) => typeof input === "object" && input !== null;
-  }
-  if (keys.length === 1) {
-    const key = keys[0] as string;
-    const expected = patternRecord[key];
-    return (input) => {
-      if (typeof input !== "object" || input === null) return false;
-      return (input as Record<string, unknown>)[key] === expected;
-    };
-  }
-  const pairs: readonly (readonly [string, unknown])[] = keys.map((k) => [k, patternRecord[k]]);
-  return (input) => {
-    if (typeof input !== "object" || input === null) return false;
-    const record = input as Record<string, unknown>;
-    for (let i = 0; i < pairs.length; i++) {
-      const pair = pairs[i] as readonly [string, unknown];
-      if (record[pair[0]] !== pair[1]) return false;
-    }
-    return true;
-  };
+  if (!isPatternObject(pattern)) return (input) => input === pattern;
+  const record: Record<string, unknown> = pattern;
+  const keys = Object.keys(record);
+  if (keys.length !== 1) return (input) => matches(pattern as Pattern<T>, input);
+  const key = keys[0] as string;
+  const expected = record[key];
+  return (input) =>
+    typeof input === "object" &&
+    input !== null &&
+    (input as Record<string, unknown>)[key] === expected;
 };
 
 // Sentinel for "curried matcher, no captured input". Distinct from a
@@ -79,6 +77,8 @@ const compileTest = <T>(pattern: Pattern<T>): ((input: T) => boolean) => {
 // like any other value instead of silently degrading to curried mode.
 const NO_INPUT = Symbol("@onrails/pattern/no-input");
 type NoInput = typeof NO_INPUT;
+
+const NOTHING_HANDLED: readonly unknown[] = [];
 
 // Returns the matched case, not its result, so the caller invokes `run`
 // itself in tail position (ES2015 PTC) — needed for constant-stack
@@ -88,7 +88,7 @@ type NoInput = typeof NO_INPUT;
 const findCase = <T, R>(input: T, cases: readonly Case<T, R>[]): Case<T, R> | null => {
   for (let i = 0; i < cases.length; i++) {
     const c = cases[i] as Case<T, R>;
-    if (c.test(input)) return c;
+    if (matches(c.pattern, input)) return c;
   }
   return null;
 };
@@ -96,17 +96,33 @@ const findCase = <T, R>(input: T, cases: readonly Case<T, R>[]): Case<T, R> | nu
 const caseForPatterns = <T, R>(
   patterns: readonly Pattern<T>[],
   handler: (input: T) => R,
-): Case<T, R> => {
-  const tests = patterns.map(compileTest);
-  return {
-    test: (input) => {
-      for (let i = 0; i < tests.length; i++) {
-        if ((tests[i] as (input: T) => boolean)(input)) return true;
-      }
-      return false;
-    },
-    run: handler,
+): Case<T, R> => ({
+  pattern: (input: T) => {
+    for (let i = 0; i < patterns.length; i++) {
+      if (matches(patterns[i] as Pattern<T>, input)) return true;
+    }
+    return false;
+  },
+  run: handler,
+});
+
+/** Settle a curried builder: compile once, then dispatch by index. */
+const compileMatcher = <T, R>(
+  cases: readonly Case<T, unknown>[],
+  fallback: (input: T) => R,
+): ((input: T) => R) => {
+  const tests = cases.map((c) => compileTest(c.pattern));
+  return (input) => {
+    for (let i = 0; i < tests.length; i++) {
+      // Tail call, as in findCase.
+      if ((tests[i] as Test<T>)(input)) return (cases[i] as Case<T, R>).run(input);
+    }
+    return fallback(input);
   };
+};
+
+const noMatch = (): never => {
+  throw new Error("Non-exhaustive match: no case matched input");
 };
 
 // Result-type accumulator: stays at `R` when the result type is locked
@@ -154,7 +170,7 @@ export class MatchBuilder<
     // because JS applies parameter defaults to explicitly-passed undefined.
     private readonly input: T | NoInput,
     /** Phantom tuple of handled cases — only its compile-time contents matter. */
-    readonly _handled: Handled = [] as unknown as Handled,
+    readonly _handled: Handled = NOTHING_HANDLED as unknown as Handled,
   ) {}
 
   /** Appends a runtime case plus a phantom `H` entry on the handled tuple. */
@@ -208,8 +224,7 @@ export class MatchBuilder<
     Locked
   > {
     return this.addCase<R2, ExhaustMatched<T, P>>({
-      // Safe: P extends Pattern<T>; compiled predicate accepts the wider input T.
-      test: compileTest(pattern) as (input: T) => boolean,
+      pattern,
       run: handler as (input: T) => unknown,
     });
   }
@@ -333,9 +348,7 @@ export class MatchBuilder<
       throw new Error("match.run: no input value");
     }
     const c = findCase(value, this.cases);
-    if (c === null) {
-      throw new Error("Non-exhaustive match: no case matched input");
-    }
+    if (c === null) return noMatch();
     // Tail call: recursive handlers run in constant stack (see findCase).
     return c.run(value) as R;
   }
@@ -368,7 +381,7 @@ export class MatchBuilder<
   exhaustive(): ExhaustiveResult<T, Handled, R, HasInput> {
     // Safe: HasInput is true exactly when match(value) captured an input.
     return (
-      this.input === NO_INPUT ? (value: T) => this.run(value) : this.run()
+      this.input === NO_INPUT ? compileMatcher(this.cases, noMatch) : this.run()
     ) as ExhaustiveResult<T, Handled, R, HasInput>;
   }
 
@@ -394,15 +407,16 @@ export class MatchBuilder<
    * ```
    */
   otherwise(handler: (input: T) => R): HasInput extends true ? R : (input: T) => R {
-    const runWithFallback = (value: T): R => {
-      const c = findCase(value, this.cases);
-      // Both branches are tail calls (see findCase).
-      return c === null ? handler(value) : (c.run(value) as R);
-    };
+    const value = this.input;
     // Safe: HasInput is true exactly when match(value) captured an input.
-    return (
-      this.input === NO_INPUT ? runWithFallback : runWithFallback(this.input)
-    ) as HasInput extends true ? R : (input: T) => R;
+    if (value === NO_INPUT) {
+      return compileMatcher(this.cases, handler) as HasInput extends true ? R : (input: T) => R;
+    }
+    const c = findCase(value, this.cases);
+    // Both branches are tail calls (see findCase).
+    return (c === null ? handler(value) : c.run(value)) as HasInput extends true
+      ? R
+      : (input: T) => R;
   }
 }
 
