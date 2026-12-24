@@ -1,4 +1,5 @@
 import { type Maybe, none, some } from "@onrails/maybe";
+import ts from "typescript6";
 import { countOccurrences } from "./ast.js";
 import { rewriteCompatMethodChainsToNative } from "./chains.js";
 import { COMPAT_SPEC, IMPORT_RE, NATIVE_SPEC } from "./constants.js";
@@ -12,8 +13,15 @@ import {
   collectUnsupportedCompatImportWarnings,
 } from "./warnings.js";
 
+const importsOnrails = (src: string): boolean =>
+  ts.preProcessFile(src, true, true).importedFiles.some((f) => f.fileName.startsWith("@onrails/"));
+
+// The chain rewrite matches by name, so without an onrails import it would rewrite lodash's
+// `_.chain(…)` or any other `.isOk()`. Such files still get TODO lines from the warnings pass.
 const rewriteCompatToNative = (src: string, jsx: boolean): string =>
-  rewriteCompatMethodChainsToNative(rewriteCompatImportsToNative(src), jsx);
+  importsOnrails(src)
+    ? rewriteCompatMethodChainsToNative(rewriteCompatImportsToNative(src), jsx)
+    : src;
 
 const rewriteNeverthrowToCompat = (src: string): string =>
   src.replace(IMPORT_RE, (_, lead, quote) => `${lead}${quote}${COMPAT_SPEC}${quote}`);

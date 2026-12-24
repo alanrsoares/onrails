@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { isErr, isOk, unwrapOk } from "@onrails/result";
+import { isErr, isOk, unwrapErr, unwrapOk } from "@onrails/result";
 import { parseArgs } from "../src/cli.js";
 
 describe("parseArgs", () => {
@@ -31,5 +31,30 @@ describe("parseArgs", () => {
 
   it("returns Err with usage on multiple targets", () => {
     expect(isErr(parseArgs(["a", "b"]))).toBe(true);
+  });
+
+  it.each(["--dry", "--dry-run", "-n"])("%s means dry", (flag) => {
+    expect(unwrapOk(parseArgs(["/tmp/app", flag])).dry).toBe(true);
+  });
+
+  it.each([
+    {
+      label: "misspelled long flag",
+      argv: ["/tmp/app", "--dyr"],
+      message: "unknown option: --dyr",
+    },
+    { label: "unknown short flag", argv: ["/tmp/app", "-x"], message: "unknown option: -x" },
+    {
+      label: "empty path",
+      argv: ["/tmp/app", "--onrails="],
+      message: "unknown option: --onrails=",
+    },
+    {
+      label: "two modes",
+      argv: ["/tmp/app", "--fluent", "--literals"],
+      message: "pick one mode, got: fluent, literals",
+    },
+  ])("rejects $label", ({ argv, message }) => {
+    expect(unwrapErr(parseArgs(argv))).toContain(message);
   });
 });

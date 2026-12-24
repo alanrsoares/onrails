@@ -1,4 +1,5 @@
 import { relative } from "node:path";
+import { fileURLToPath } from "node:url";
 import { type Maybe, match, none, some } from "@onrails/maybe";
 import { type Result, ResultAsync, trySync } from "@onrails/result";
 import { DEP_KEYS } from "./constants.js";
@@ -23,12 +24,26 @@ const applyDepRewrite =
     };
   };
 
+/** Dependency spec that points the `package.json` at `path` to a local checkout. */
+export const localDepSpec = (path: string, onrailsAbs: string): string =>
+  `file:${relative(path.replace(/\/package\.json$/, ""), onrailsAbs)}`;
+
+/** Caret range for the `@onrails/result` this codemod is installed with. */
+export const publishedDepSpec = (): ResultAsync<string, Error> =>
+  readFileText(fileURLToPath(new URL("../package.json", import.meta.resolve("@onrails/result"))))
+    .flatMap((raw) => ResultAsync.fromResult(parsePackageJson(raw)))
+    .map((json) => `^${String(json["version"])}`);
+
 export const computePkgRewrite = (
   json: Record<string, unknown>,
   path: string,
   onrailsAbs: string,
+): Maybe<ComputedPkg> => replaceNeverthrowDep(json, localDepSpec(path, onrailsAbs));
+
+export const replaceNeverthrowDep = (
+  json: Record<string, unknown>,
+  fileSpec: string,
 ): Maybe<ComputedPkg> => {
-  const fileSpec = `file:${relative(path.replace(/\/package\.json$/, ""), onrailsAbs)}`;
   const updated = DEP_KEYS.reduce(applyDepRewrite(fileSpec), { json, removed: [] } as PkgUpdate);
   return updated.removed.length === 0
     ? none()
@@ -43,14 +58,14 @@ const toPkgChange = (path: string, c: ComputedPkg): PkgChange => ({
 
 export const rewritePkg = (
   path: string,
-  onrailsAbs: string,
+  depSpec: string,
   dry: boolean,
 ): ResultAsync<Maybe<PkgChange>, Error> =>
   readFileText(path)
     .flatMap((raw) => ResultAsync.fromResult(parsePackageJson(raw)))
     .flatMap((json) =>
       match(
-        computePkgRewrite(json, path, onrailsAbs),
+        replaceNeverthrowDep(json, depSpec),
         (c) => {
           const change = toPkgChange(path, c);
           return dry

@@ -59,9 +59,25 @@ export function rewriteCompatImportsToNative(src: string): string {
     );
 }
 
-export function addNativeValueImports(src: string, imports: readonly string[]): string {
+/** Drops `names` from `import type { … }` clauses: a value import of the same name would clash. */
+const dropTypeImports = (src: string, names: readonly string[]): string =>
+  src.replace(
+    new RegExp(
+      String.raw`import\s+type\s+\{\s*([^}]+?)\s*\}(\s+from\s+(['"])${NATIVE_SPEC}\3\s*?;?(?:\r?\n)?)`,
+      "g",
+    ),
+    (full: string, specifiers: string, tail: string) => {
+      const all = splitImportNames(specifiers);
+      const kept = all.filter((s) => !names.includes(s));
+      if (kept.length === all.length) return full;
+      return kept.length === 0 ? "" : `import type { ${kept.join(", ")} }${tail}`;
+    },
+  );
+
+export function addNativeValueImports(source: string, imports: readonly string[]): string {
   const names = [...new Set(imports)].sort();
-  if (names.length === 0) return src;
+  if (names.length === 0) return source;
+  const src = dropTypeImports(source, names);
   const importRe = new RegExp(
     String.raw`import\s+\{\s*([^}]*?)\s*\}\s+from\s+(['"])${NATIVE_SPEC.replaceAll("/", String.raw`\/`)}\2\s*;?`,
   );
@@ -71,7 +87,10 @@ export function addNativeValueImports(src: string, imports: readonly string[]): 
     return `import { ${names.join(", ")} } from "${NATIVE_SPEC}";\n${src}`;
   }
 
-  const existing = splitImportNames(match[1]).map(stripInlineType);
-  const next = [...new Set([...existing, ...names])].sort();
+  // keep existing specifiers verbatim: dropping an inline `type` breaks `verbatimModuleSyntax`
+  const existing = splitImportNames(match[1]).filter((s) => !names.includes(stripInlineType(s)));
+  const next = [...new Set([...existing, ...names])].sort((a, b) =>
+    stripInlineType(a) < stripInlineType(b) ? -1 : 1,
+  );
   return `${src.slice(0, match.index)}import { ${next.join(", ")} } from ${match[2]}${NATIVE_SPEC}${match[2]};${src.slice(match.index + match[0].length)}`;
 }

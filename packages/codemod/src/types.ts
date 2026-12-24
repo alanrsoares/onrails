@@ -1,5 +1,11 @@
 export type Mode = "compat" | "native" | "tersify" | "literals" | "fluent";
-export type Args = { target: string; dry: boolean; onrails: string; mode: Mode };
+export type Args = {
+  target: string;
+  dry: boolean;
+  /** Local `@onrails/result` checkout from `--onrails=`; absent means the published version. */
+  onrails: string | undefined;
+  mode: Mode;
+};
 
 export type Warning = { line: number; label: string; text: string };
 export type FileChange = {
@@ -40,7 +46,8 @@ export type ComputedPkg = {
 export type ArgState = {
   positional: readonly string[];
   dry: boolean;
-  mode: Mode;
-  onrails: string;
+  modes: readonly Mode[];
+  onrails: string | undefined;
+  unknown: readonly string[];
 };
 export type EditAcc = { src: string; imports: Set<string> };

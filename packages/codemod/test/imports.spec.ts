@@ -84,6 +84,36 @@ describe("addNativeValueImports", () => {
     );
   });
 
+  it("keeps inline `type` modifiers when merging", () => {
+    const src = `import { type Result, ok } from "${NATIVE}";\n`;
+    expect(addNativeValueImports(src, ["pipe"])).toBe(
+      `import { type Result, ok, pipe } from "${NATIVE}";\n`,
+    );
+  });
+
+  it("turns a type-only specifier into a value import when the value is needed", () => {
+    const src = `import { type ResultAsync, ok } from "${NATIVE}";\n`;
+    expect(addNativeValueImports(src, ["ResultAsync"])).toBe(
+      `import { ResultAsync, ok } from "${NATIVE}";\n`,
+    );
+  });
+
+  it.each([
+    {
+      label: "only name",
+      specifiers: "ResultAsync",
+      expected: `import { ResultAsync } from "${NATIVE}";\nconst x = 1;\n`,
+    },
+    {
+      label: "one of several",
+      specifiers: "Result, ResultAsync",
+      expected: `import { ResultAsync } from "${NATIVE}";\nimport type { Result } from "${NATIVE}";\nconst x = 1;\n`,
+    },
+  ])("moves a needed value out of an `import type` clause: $label", ({ specifiers, expected }) => {
+    const src = `import type { ${specifiers} } from "${NATIVE}";\nconst x = 1;\n`;
+    expect(addNativeValueImports(src, ["ResultAsync"])).toBe(expected);
+  });
+
   it("returns the source unchanged for an empty import list", () => {
     const src = "const x = 1;\n";
     expect(addNativeValueImports(src, [])).toBe(src);
