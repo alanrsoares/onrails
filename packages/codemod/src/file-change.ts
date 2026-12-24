@@ -1,7 +1,7 @@
 import { type Maybe, none, some } from "@onrails/maybe";
 import { countOccurrences } from "./ast.js";
 import { rewriteCompatMethodChainsToNative } from "./chains.js";
-import { COMPAT_SPEC, IMPORT_RE, NATIVE_SPEC } from "./constants.js";
+import { COMPAT_SPEC, IMPORT_RE, NATIVE_SPEC, ONRAILS_SOURCE_RE } from "./constants.js";
 import { rewriteCompatImportsToNative } from "./imports.js";
 import { rewriteCarrierLiterals } from "./literals.js";
 import { tersify } from "./tersify.js";
@@ -12,8 +12,12 @@ import {
   collectUnsupportedCompatImportWarnings,
 } from "./warnings.js";
 
+// The chain rewrite matches by name, so without an onrails import it would rewrite lodash's
+// `_.chain(…)` or any other `.isOk()`. Such files still get TODO lines from the warnings pass.
 const rewriteCompatToNative = (src: string, jsx: boolean): string =>
-  rewriteCompatMethodChainsToNative(rewriteCompatImportsToNative(src), jsx);
+  ONRAILS_SOURCE_RE.test(src)
+    ? rewriteCompatMethodChainsToNative(rewriteCompatImportsToNative(src), jsx)
+    : src;
 
 const rewriteNeverthrowToCompat = (src: string): string =>
   src.replace(IMPORT_RE, (_, lead, quote) => `${lead}${quote}${COMPAT_SPEC}${quote}`);

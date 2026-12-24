@@ -84,6 +84,20 @@ describe("addNativeValueImports", () => {
     );
   });
 
+  it("keeps inline `type` modifiers when merging", () => {
+    const src = `import { type Result, ok } from "${NATIVE}";\n`;
+    expect(addNativeValueImports(src, ["pipe"])).toBe(
+      `import { type Result, ok, pipe } from "${NATIVE}";\n`,
+    );
+  });
+
+  it("turns a type-only specifier into a value import when the value is needed", () => {
+    const src = `import { type ResultAsync, ok } from "${NATIVE}";\n`;
+    expect(addNativeValueImports(src, ["ResultAsync"])).toBe(
+      `import { ResultAsync, ok } from "${NATIVE}";\n`,
+    );
+  });
+
   it("returns the source unchanged for an empty import list", () => {
     const src = "const x = 1;\n";
     expect(addNativeValueImports(src, [])).toBe(src);

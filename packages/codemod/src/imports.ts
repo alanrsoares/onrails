@@ -71,7 +71,10 @@ export function addNativeValueImports(src: string, imports: readonly string[]): 
     return `import { ${names.join(", ")} } from "${NATIVE_SPEC}";\n${src}`;
   }
 
-  const existing = splitImportNames(match[1]).map(stripInlineType);
-  const next = [...new Set([...existing, ...names])].sort();
+  // keep existing specifiers verbatim: dropping an inline `type` breaks `verbatimModuleSyntax`
+  const existing = splitImportNames(match[1]).filter((s) => !names.includes(stripInlineType(s)));
+  const next = [...new Set([...existing, ...names])].sort((a, b) =>
+    stripInlineType(a) < stripInlineType(b) ? -1 : 1,
+  );
   return `${src.slice(0, match.index)}import { ${next.join(", ")} } from ${match[2]}${NATIVE_SPEC}${match[2]};${src.slice(match.index + match[0].length)}`;
 }

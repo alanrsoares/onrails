@@ -21,14 +21,17 @@ By default, rewrites every `from "neverthrow"` import and every `neverthrow`
 
 - Walks `.ts` / `.tsx` / `.mts` / `.cts`. Skips `node_modules`, `dist`, `.git`, `.next`, `.turbo`, `coverage`, `build`.
 - Rewrites only the specifier in `import` / `from` / `import(...)`; string mentions of `"neverthrow"` in regular code are left alone.
-- Updates `dependencies` / `devDependencies` / `peerDependencies` in every nested `package.json` that lists `neverthrow`, replacing it with `@onrails/result` at a path relative to that `package.json`.
+- Updates `dependencies` / `devDependencies` / `peerDependencies` in every nested `package.json` that lists `neverthrow`, replacing it with a `^` range for the `@onrails/result` version the codemod is installed with. With `--onrails=<path>`, writes a `file:` path to that checkout instead.
 - Idempotent. Safe to re-run.
+- `--dry` (also `--dry-run` or `-n`) writes nothing. An unknown option stops the run before any file is touched.
+- Runs one mode at a time: `--to-native`, `--tersify`, `--literals` and `--fluent` cannot be combined.
 
 With `--to-native`, rewrites safe `@onrails/result/compat/neverthrow`
 imports to native `@onrails/result` imports, then rewrites supported sync
 method chains to native `pipe(...)` calls. This mode also reports TODO lines
 for compat-only properties and unsupported import shapes that still need manual
-migration.
+migration. Only files that import from `@onrails/*` are rewritten, because the
+rewrite matches method names and cannot tell a `Result` from a lodash chain.
 
 ## Usage
 
@@ -49,6 +52,9 @@ bunx @onrails/codemod /path/to/target-repo --to-native
 
 # optional: build carriers with constructors instead of object literals
 bunx @onrails/codemod /path/to/target-repo --literals --dry
+
+# optional: collapse verbose returns, functions and object properties
+bunx @onrails/codemod /path/to/target-repo --tersify --dry
 
 # drop the deprecated /fluent wrapper in favour of carrier methods
 bunx @onrails/codemod /path/to/target-repo --fluent --dry
@@ -120,7 +126,6 @@ surface such as `.isOk()`, `.value`, `Result.fromThrowable(...)`,
 ## Roadmap
 
 - Generalized rename codemod (any `from "A"` → `from "B"` + deps): planned.
-- AST-backed compat method-chain rewrite to `pipe(...)` / `fluent(...)`: planned.
 
 ## License
 
