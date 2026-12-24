@@ -52,7 +52,7 @@ class SomeImpl<T> implements MaybeMethods<T> {
   filter<S extends T>(pred: (value: T) => value is S): Maybe<S>;
   filter(pred: (value: T) => boolean): Maybe<T>;
   filter(pred: (value: T) => boolean): Maybe<T> {
-    return pred(this.value) ? this : new NoneImpl<T>();
+    return pred(this.value) ? this : newNone<T>();
   }
 }
 
@@ -65,13 +65,13 @@ class NoneImpl<T> implements MaybeMethods<T> {
     return "None";
   }
   map<U>(_fn: (value: T) => U): Maybe<U> {
-    return new NoneImpl<U>();
+    return newNone<U>();
   }
   flatMap<U>(_fn: (value: T) => Maybe<U>): Maybe<U> {
-    return new NoneImpl<U>();
+    return newNone<U>();
   }
   andThen<U>(_fn: (value: T) => Maybe<U>): Maybe<U> {
-    return new NoneImpl<U>();
+    return newNone<U>();
   }
   match<U>(_onSome: (value: T) => U, onNone: () => U): U {
     return onNone();
@@ -97,4 +97,9 @@ class NoneImpl<T> implements MaybeMethods<T> {
 }
 
 export const newSome = <T>(value: T): Maybe<T> => new SomeImpl(value);
-export const newNone = <T>(): Maybe<T> => new NoneImpl<T>();
+/**
+ * `None` holds no data, so one frozen carrier serves them all. Each published
+ * entry bundles its own copy: compare with `isNone`, not `===`.
+ */
+const NONE = Object.freeze(new NoneImpl<never>());
+export const newNone = <T>(): Maybe<T> => NONE as Maybe<T>;
