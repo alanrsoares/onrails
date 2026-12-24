@@ -164,3 +164,16 @@ describe("prototype core: serialization boundary", () => {
     expect(typeof bad.map).toBe("undefined");
   });
 });
+
+describe("pass-through reuses the carrier", () => {
+  const failed = err<number, string>("e");
+  const done = ok<number, string>(1);
+  it.each([
+    { label: "Err.map", out: failed.map((n) => n + 1), same: failed },
+    { label: "Err.flatMap", out: failed.flatMap((n) => ok(n)), same: failed },
+    { label: "Ok.mapErr", out: done.mapErr((e) => e.length), same: done },
+    { label: "Ok.recover", out: done.recover(() => ok(0)), same: done },
+  ])("$label", ({ out, same }) => {
+    expect(out as unknown).toBe(same);
+  });
+});
