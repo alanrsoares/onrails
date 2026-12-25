@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.2](https://github.com/alanrsoares/onrails/compare/biome-plugin-v0.2.1...biome-plugin-v0.2.2) (2026-12-25)
+
+
+### Bug Fixes
+
+* **biome-plugin:** catch missed synonyms, unwraps ([#149](https://github.com/alanrsoares/onrails/issues/149)) ([25b2ba6](https://github.com/alanrsoares/onrails/commit/25b2ba6d3d1301f8cf4e04bc7fbb308fc90b93b1))
+
 ## [0.2.1](https://github.com/alanrsoares/onrails/compare/biome-plugin-v0.2.0...biome-plugin-v0.2.1) (2026-11-09)
 
 
