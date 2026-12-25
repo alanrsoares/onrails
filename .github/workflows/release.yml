@@ -105,9 +105,11 @@ jobs:
       # bun pack rewrites workspace: / catalog: ranges to real versions;
       # npm publishes the tarball, since bun publish cannot do OIDC or
       # provenance. No NPM_TOKEN: auth is the workflow's OIDC identity.
+      # verbose: npm reports a refused trusted publisher as a bare E404 and logs
+      # the real reason only at this level.
       - if: steps.gate.outputs.released == 'true'
         name: Publish ${{ steps.gate.outputs.spec }}
         working-directory: ${{ matrix.path }}
         run: |
           bun pm pack --destination "$RUNNER_TEMP/pack" --quiet
-          npm publish "$RUNNER_TEMP"/pack/*.tgz --access public --provenance
+          npm publish "$RUNNER_TEMP"/pack/*.tgz --access public --provenance --loglevel verbose
