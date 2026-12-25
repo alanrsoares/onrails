@@ -9,7 +9,8 @@ gate compiles, mark the part you want to show with `#region snippet`, and
 generate doc snippets from it — so rendered docs can never drift from compiling
 reality.
 
-Runs on Node (≥18) and Bun. No runtime dependencies.
+Runs on Node (≥18) and Bun, from ES modules and CommonJS, with types for both.
+No runtime dependencies.
 
 ## Install
 
