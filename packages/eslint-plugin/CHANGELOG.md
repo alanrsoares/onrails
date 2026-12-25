@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.2](https://github.com/alanrsoares/onrails/compare/eslint-plugin-v0.2.1...eslint-plugin-v0.2.2) (2026-12-25)
+
+
+### Features
+
+* **eslint-plugin:** suggest flatMap and from ([#152](https://github.com/alanrsoares/onrails/issues/152)) ([f147c58](https://github.com/alanrsoares/onrails/commit/f147c58272d4cea8231e6347c8e8440cfd8e4057)), closes [#150](https://github.com/alanrsoares/onrails/issues/150)
+
+
+### Bug Fixes
+
+* **eslint-plugin:** fix preset and unsafe autofix ([#148](https://github.com/alanrsoares/onrails/issues/148)) ([cc20f5c](https://github.com/alanrsoares/onrails/commit/cc20f5ce4de19ae897e2d328b94958064e40862e))
+
 ## [0.2.1](https://github.com/alanrsoares/onrails/compare/eslint-plugin-v0.2.0...eslint-plugin-v0.2.1) (2026-11-09)
 
 

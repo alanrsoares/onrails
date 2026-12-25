@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.3.6](https://github.com/alanrsoares/onrails/compare/codemod-v0.3.5...codemod-v0.3.6) (2026-12-25)
+
+
+### Features
+
+* **codemod:** show a diff in dry runs ([#153](https://github.com/alanrsoares/onrails/issues/153)) ([f5af2db](https://github.com/alanrsoares/onrails/commit/f5af2db1db38fcba311ae7763cc6ea1c00dd679e)), closes [#150](https://github.com/alanrsoares/onrails/issues/150)
+
+
+### Bug Fixes
+
+* **codemod:** exit 1 when a file fails ([#155](https://github.com/alanrsoares/onrails/issues/155)) ([c9c1725](https://github.com/alanrsoares/onrails/commit/c9c1725865f0a31518897fbe42966ce16c4cdf96))
+* **codemod:** stop unsafe writes ([#147](https://github.com/alanrsoares/onrails/issues/147)) ([86ac3d9](https://github.com/alanrsoares/onrails/commit/86ac3d9bc4a09b10bc003b69510e1ea94f35b325))
+
 ## [0.3.5](https://github.com/alanrsoares/onrails/compare/codemod-v0.3.4...codemod-v0.3.5) (2026-12-24)
 
 

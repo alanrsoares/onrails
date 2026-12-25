@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.4](https://github.com/alanrsoares/onrails/compare/twoslash-v0.1.3...twoslash-v0.1.4) (2026-12-25)
+
+
+### Bug Fixes
+
+* **twoslash:** ship CommonJS types ([#154](https://github.com/alanrsoares/onrails/issues/154)) ([8e17ec9](https://github.com/alanrsoares/onrails/commit/8e17ec91c08bf56b30655de023807c0e2875e984))
+
 ## [0.1.3](https://github.com/alanrsoares/onrails/compare/twoslash-v0.1.2...twoslash-v0.1.3) (2026-06-19)
 
 
