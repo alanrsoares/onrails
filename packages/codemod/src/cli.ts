@@ -80,11 +80,14 @@ const rewriteCode = (
   );
 
 const collectInto =
-  <T>(into: T[], file: string) =>
+  <T>(into: T[], failed: string[], file: string) =>
   (r: ResultAsync<Maybe.Maybe<T>, Error>): Promise<void> =>
     r.match(
       (m) => void Maybe.tap(m, (c) => into.push(c)),
-      (e) => console.error(`error processing ${file}:`, e.message),
+      (e) => {
+        failed.push(file);
+        console.error(`error processing ${file}:`, e.message);
+      },
     );
 
 const isDirectory = (path: string): Promise<boolean> =>
@@ -140,13 +143,20 @@ export async function main() {
   if (!(await isDirectory(target))) return fail(`not a directory: ${target}`);
   const codeChanges: FileChange[] = [];
   const pkgChanges: PkgChange[] = [];
+  const failed: string[] = [];
   for await (const file of walk(target)) {
     if (mode === "compat" && file.endsWith("/package.json")) {
       const spec =
         onrails === undefined ? publishedDepSpec() : ResultAsync.ok(localDepSpec(file, onrails));
-      await collectInto(pkgChanges, file)(spec.flatMap((s) => rewritePkg(file, s, dry)));
+      await collectInto(pkgChanges, failed, file)(spec.flatMap((s) => rewritePkg(file, s, dry)));
     } else if (CODE_EXT.test(file))
-      await collectInto(codeChanges, file)(rewriteCode(file, dry, mode));
+      await collectInto(codeChanges, failed, file)(rewriteCode(file, dry, mode));
   }
   printReport(parsed.value, codeChanges, pkgChanges);
+  if (failed.length > 0) {
+    console.error(
+      `${failed.length} file${failed.length === 1 ? "" : "s"} failed, see the errors above`,
+    );
+    process.exitCode = 1;
+  }
 }

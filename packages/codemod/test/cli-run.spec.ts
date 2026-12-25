@@ -84,3 +84,14 @@ describe("codemod CLI", () => {
     expect(r.out).toContain("usage:");
   });
 });
+
+describe("codemod CLI failures", () => {
+  it("exits 1 when a file fails, after processing the rest", async () => {
+    await Bun.write(join(dir, "package.json"), "{broken");
+    const r = run(dir);
+    expect(r.code).toBe(1);
+    expect(r.err).toContain(`error processing ${join(dir, "package.json")}:`);
+    expect(r.err).toContain("1 file failed");
+    expect(await read("a.ts")).toContain("@onrails/result/compat/neverthrow");
+  });
+});

@@ -24,6 +24,7 @@ By default, rewrites every `from "neverthrow"` import and every `neverthrow`
 - Updates `dependencies` / `devDependencies` / `peerDependencies` in every nested `package.json` that lists `neverthrow`, replacing it with a `^` range for the `@onrails/result` version the codemod is installed with. With `--onrails=<path>`, writes a `file:` path to that checkout instead.
 - Idempotent. Safe to re-run.
 - `--dry` (also `--dry-run` or `-n`) writes nothing and prints a diff for each file that would change (needs `git`). An unknown option stops the run before any file is touched.
+- Exits with 1 if any file could not be processed. The other files are still rewritten.
 - Runs one mode at a time: `--to-native`, `--tersify`, `--literals` and `--fluent` cannot be combined.
 
 With `--to-native`, rewrites safe `@onrails/result/compat/neverthrow`
