@@ -71,7 +71,7 @@
     },
     "packages/biome-plugin": {
       "name": "@onrails/biome-plugin",
-      "version": "0.2.2",
+      "version": "0.2.3",
       "devDependencies": {
         "@biomejs/biome": "catalog:",
       },
@@ -95,7 +95,7 @@
     },
     "packages/docgen": {
       "name": "@onrails/docgen",
-      "version": "2.0.5",
+      "version": "2.0.6",
       "dependencies": {
         "@onrails/pattern": "workspace:^",
         "@onrails/result": "workspace:^",
