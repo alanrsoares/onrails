@@ -13,19 +13,21 @@ bun add @onrails/maybe
 ```ts
 import { fromNullable } from "@onrails/maybe";
 
-const name = fromNullable(db.get(id)).map((r) => r.name).unwrapOr("guest");
+const name = fromNullable(db.get(id))
+  .map((r) => r.name)
+  .unwrapOr("guest");
 ```
 
 ## Iterables
 
 `compact` and `compactMap` accept any `Iterable`. Lookups that can miss return `Maybe` instead of `T | undefined`:
 
-| Function | Returns |
-| --- | --- |
-| `head(items)` | first element; pulls one element only |
-| `last(items)` | last element |
-| `at(items, index)` | element at `index`; a negative index counts from the end |
-| `find(items, pred)` | first match; a type-guard predicate narrows the result |
+| Function            | Returns                                                  |
+| ------------------- | -------------------------------------------------------- |
+| `head(items)`       | first element; pulls one element only                    |
+| `last(items)`       | last element                                             |
+| `at(items, index)`  | element at `index`; a negative index counts from the end |
+| `find(items, pred)` | first match; a type-guard predicate narrows the result   |
 
 `at` and `find` are dual-form: `find(items, pred)` or `find(pred)(items)`.
 
@@ -38,7 +40,7 @@ Both are dual-form.
 ```ts
 import { filter, orElse } from "@onrails/maybe";
 
-orElse(fromCache(id), () => fromDisk(id));            // first lookup that hits
+orElse(fromCache(id), () => fromDisk(id)); // first lookup that hits
 filter(fromNullable(user), (u): u is Admin => u.admin); // Maybe<Admin>
 ```
 
@@ -53,7 +55,7 @@ import { fromNullable, tap, tapNone } from "@onrails/maybe";
 const row = fromNullable(db.get(id));
 
 tap(row, (r) => log.debug("hit", r.id)); // runs on Some, returns row
-tapNone(row, () => metrics.miss());       // runs on None, returns row
+tapNone(row, () => metrics.miss()); // runs on None, returns row
 ```
 
 ## Result boundary
@@ -70,10 +72,10 @@ const user = nullableToResult(row, () => ({ kind: "not_found" as const }));
 
 ## Subpaths
 
-| Path | Contents |
-|------|----------|
-| `@onrails/maybe` | Core |
-| `@onrails/maybe/fluent` | `fluent(maybe)` (deprecated: use carrier methods; `onrails-codemod --fluent`) |
-| `@onrails/maybe/interop` | `toResult`, `fromResult`, `nullableToResult`, `NoneError` |
+| Path                     | Contents                                                                      |
+| ------------------------ | ----------------------------------------------------------------------------- |
+| `@onrails/maybe`         | Core                                                                          |
+| `@onrails/maybe/fluent`  | `fluent(maybe)` (deprecated: use carrier methods; `onrails-codemod --fluent`) |
+| `@onrails/maybe/interop` | `toResult`, `fromResult`, `nullableToResult`, `NoneError`                     |
 
 See [DESIGN.md](./DESIGN.md).

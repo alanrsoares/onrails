@@ -6,9 +6,7 @@ import { when } from "../src/when.js";
 type Provider = "ollama" | "openrouter";
 
 type Event =
-  | { type: "message"; content: string }
-  | { type: "error"; message: string }
-  | { type: "done" };
+  { type: "message"; content: string } | { type: "error"; message: string } | { type: "done" };
 
 describe("match: basic patterns", () => {
   it("matches string literal unions (direct)", () => {

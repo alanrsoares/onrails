@@ -5,9 +5,7 @@ import * as R from "../../result/src/index.js";
 import { charge, loadCart, users } from "./fixtures.js";
 
 type OrderError =
-  | { kind: "no_user"; id: string }
-  | { kind: "empty_cart" }
-  | { kind: "declined"; reason: string };
+  { kind: "no_user"; id: string } | { kind: "empty_cart" } | { kind: "declined"; reason: string };
 
 // do-notation: yield* $(r) unwraps an Ok or short-circuits, and adds its error type to E.
 // nullableToResult turns a missing user into an Err.

@@ -85,13 +85,20 @@ snippets.forEach((s, i) => {
   failed += 1;
   console.error(`✗ ${s.doc}:${s.line}`);
   for (const d of diags) {
-    const at = d.file && d.start !== undefined ? d.file.getLineAndCharacterOfPosition(d.start).line : 0;
-    console.error(`    line ${s.line + 1 + at}: TS${d.code} ${ts.flattenDiagnosticMessageText(d.messageText, " ")}`);
+    const at =
+      d.file && d.start !== undefined ? d.file.getLineAndCharacterOfPosition(d.start).line : 0;
+    console.error(
+      `    line ${s.line + 1 + at}: TS${d.code} ${ts.flattenDiagnosticMessageText(d.messageText, " ")}`,
+    );
   }
 });
 
-console.log(`Checked ${snippets.length} doc snippet(s) in ${DOCS.length} file(s); ${failed} failed.`);
+console.log(
+  `Checked ${snippets.length} doc snippet(s) in ${DOCS.length} file(s); ${failed} failed.`,
+);
 if (failed) {
-  console.error(`Fix the block, or mark it \`\`\`ts nocheck if it is deliberately partial. Files: ${relative(REPO_ROOT, outDir)}`);
+  console.error(
+    `Fix the block, or mark it \`\`\`ts nocheck if it is deliberately partial. Files: ${relative(REPO_ROOT, outDir)}`,
+  );
   process.exit(1);
 }

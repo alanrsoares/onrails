@@ -5,9 +5,7 @@ import { Railway } from "../../result/src/railway.js";
 import { charge, loadCart, users } from "./fixtures.js";
 
 type CheckoutError =
-  | { kind: "no_user"; id: string }
-  | { kind: "empty_cart" }
-  | { kind: "declined"; reason: string };
+  { kind: "no_user"; id: string } | { kind: "empty_cart" } | { kind: "declined"; reason: string };
 
 // Railway threads a growing context object through each step; errors accumulate
 // into one union, and every step sees the keys added before it.

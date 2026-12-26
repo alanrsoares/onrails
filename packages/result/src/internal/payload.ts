@@ -15,12 +15,4 @@
  * deferred wrapper. Objects keep their deep-readonly literal shape.
  */
 export type Payload =
-  | Payload[]
-  | object
-  | string
-  | number
-  | bigint
-  | boolean
-  | symbol
-  | null
-  | undefined;
+  Payload[] | object | string | number | bigint | boolean | symbol | null | undefined;

@@ -1,6 +1,6 @@
 import { describe, it } from "bun:test";
-import { RuleTester } from "eslint";
 import tsParser from "@typescript-eslint/parser";
+import { RuleTester } from "eslint";
 import plugin from "../src/index.js";
 
 RuleTester.describe = describe;

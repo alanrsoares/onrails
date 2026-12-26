@@ -3,8 +3,8 @@ import Link from "next/link";
 import { CodeTabs } from "@/components/code-tabs";
 import { Illustration } from "@/components/illustration";
 import { TwoslashSnippet } from "@/components/twoslash-snippet";
-import { snippets } from "@/lib/snippets.generated";
 import { gitConfig } from "@/lib/shared";
+import { snippets } from "@/lib/snippets.generated";
 
 const features = [
   {
@@ -56,8 +56,8 @@ export default function HomePage() {
           onrails
         </h1>
         <p className="mt-5 max-w-2xl text-balance text-lg text-fd-muted-foreground sm:text-xl">
-          A lightweight railway-oriented primitive set for TypeScript.
-          Model fallible boundaries, map expected failures, and structure your workflows without exceptions.
+          A lightweight railway-oriented primitive set for TypeScript. Model fallible boundaries,
+          map expected failures, and structure your workflows without exceptions.
         </p>
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <Link
@@ -89,9 +89,7 @@ export default function HomePage() {
       {/* code sample — file tabs live in the browser chrome bar; each panel is
           sourced from a type-checked @onrails/examples module */}
       <section className="w-full max-w-3xl pb-20 text-left">
-        <CodeTabs
-          tabs={examples.map(({ id, filename }) => ({ label: id, filename }))}
-        >
+        <CodeTabs tabs={examples.map(({ id, filename }) => ({ label: id, filename }))}>
           {examples.map(({ id }) => (
             <TwoslashSnippet key={id} code={snippets[id].twoslash} />
           ))}

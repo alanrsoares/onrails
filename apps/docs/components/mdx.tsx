@@ -1,13 +1,14 @@
+import { Popup, PopupContent, PopupTrigger } from "fumadocs-twoslash/ui";
 import { Step, Steps } from "fumadocs-ui/components/steps";
 import { Tab, Tabs } from "fumadocs-ui/components/tabs";
-import { Popup, PopupContent, PopupTrigger } from "fumadocs-twoslash/ui";
 import defaultMdxComponents from "fumadocs-ui/mdx";
 import type { MDXComponents } from "mdx/types";
 import { CodeCompare } from "@/components/code-compare";
 import { Illustration } from "@/components/illustration";
 import { Snippet } from "@/components/snippet";
 
-export const getMDXComponents = (components?: MDXComponents) => ({
+export const getMDXComponents = (components?: MDXComponents) =>
+  ({
     ...defaultMdxComponents,
     Tab,
     Tabs,
@@ -20,7 +21,7 @@ export const getMDXComponents = (components?: MDXComponents) => ({
     PopupContent,
     PopupTrigger,
     ...components,
-  } satisfies MDXComponents);
+  }) satisfies MDXComponents;
 
 export const useMDXComponents = getMDXComponents;
 

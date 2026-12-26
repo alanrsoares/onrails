@@ -489,8 +489,7 @@ and `postMessage` hand back. It has no methods; lift it with `Result.from`.
 
 ```typescript
 export type ResultData<T, E> =
-  | { readonly _tag: "Ok"; readonly value: T }
-  | { readonly _tag: "Err"; readonly error: E };
+  { readonly _tag: "Ok"; readonly value: T } | { readonly _tag: "Err"; readonly error: E };
 ```
 
 <hr className="my-8 border-neutral-200 dark:border-neutral-800" />

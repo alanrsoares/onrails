@@ -1,6 +1,6 @@
 import { describe, it } from "bun:test";
-import { RuleTester } from "eslint";
 import tsParser from "@typescript-eslint/parser";
+import { RuleTester } from "eslint";
 import plugin from "../src/index.js";
 
 RuleTester.describe = describe;
@@ -28,7 +28,8 @@ tester.run("no-promise-result", rule, {
       code: "function f(): Promise<Result<number, Error>> { return null as any; }",
       errors: [
         {
-          messageId: "use", data: { ok: "number", err: "Error" },
+          messageId: "use",
+          data: { ok: "number", err: "Error" },
           suggestions: [
             {
               messageId: "useResultAsync",

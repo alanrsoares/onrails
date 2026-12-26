@@ -42,9 +42,7 @@ const moduleKey = (path: string): string =>
 const entryKeys = async (dir: string): Promise<Set<string>> => {
   const config = await Bun.file(`${dir}/tsup.config.ts`).text();
   const list = config.match(/entry:\s*\[([^\]]*)\]/)?.[1] ?? "";
-  return new Set(
-    [...list.matchAll(/["']([^"']+)["']/g)].map((m) => moduleKey(m[1] as string)),
-  );
+  return new Set([...list.matchAll(/["']([^"']+)["']/g)].map((m) => moduleKey(m[1] as string)));
 };
 
 for (const pkg of PACKAGES) {

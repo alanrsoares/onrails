@@ -6,8 +6,7 @@ Typed `Result` / `ResultAsync` for railway-oriented TypeScript. Tagged unions, t
 
 ```ts
 type Result<T, E> =
-  | { readonly _tag: "Ok"; readonly value: T }
-  | { readonly _tag: "Err"; readonly error: E };
+  { readonly _tag: "Ok"; readonly value: T } | { readonly _tag: "Err"; readonly error: E };
 ```
 
 - Default API: dual-form module functions — every transform accepts either shape. The arity dispatch is owned by one internal combinator (`src/internal/dual.ts`, twin in `@onrails/maybe`); `test/dual.spec.ts` property-tests `f(r, x) ≡ f(x)(r)` for every transform:
@@ -71,8 +70,9 @@ asyncAfter(
 Return type is mode-aware:
 
 ```ts
-type RailwayOutput<T, E, M extends RailwayMode> =
-  M extends "async" ? ResultAsync<T, E> : Result<T, E>;
+type RailwayOutput<T, E, M extends RailwayMode> = M extends "async"
+  ? ResultAsync<T, E>
+  : Result<T, E>;
 ```
 
 Use `Railway` when named context removes nesting or positional tuple plumbing. Prefer `asyncAfter`, `fromResult`, or direct `flatMap` for one- or two-step flows. Reusable steps are plain functions of the context (`(ctx) => Result` / `(ctx) => ResultAsync`) plugged in via `.fromResult` / `.fromAsync`.
@@ -97,15 +97,15 @@ Use `flatMap` for dependent checks where later checks need earlier successful va
 
 ## Exports
 
-| Subpath | Purpose |
-|---------|---------|
-| `@onrails/result` | Core: dual-form map/flatMap/match, variadic `pipe`, sync collection, async surface, lift helpers, generator sugar |
-| `@onrails/result/fluent` | Dot-style chains (deprecated) |
-| `@onrails/result/extra` | Error-type utilities |
-| `@onrails/result/pipe` | Variadic `flow` for point-free composition |
-| `@onrails/result/railway` | Named workflow builder |
-| `@onrails/result/try-gen` | Sync generator-style `Result` sugar |
-| `@onrails/result/compat/neverthrow` | Migration shim — class-shaped surface for incremental migration off neverthrow |
+| Subpath                             | Purpose                                                                                                           |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `@onrails/result`                   | Core: dual-form map/flatMap/match, variadic `pipe`, sync collection, async surface, lift helpers, generator sugar |
+| `@onrails/result/fluent`            | Dot-style chains (deprecated)                                                                                     |
+| `@onrails/result/extra`             | Error-type utilities                                                                                              |
+| `@onrails/result/pipe`              | Variadic `flow` for point-free composition                                                                        |
+| `@onrails/result/railway`           | Named workflow builder                                                                                            |
+| `@onrails/result/try-gen`           | Sync generator-style `Result` sugar                                                                               |
+| `@onrails/result/compat/neverthrow` | Migration shim — class-shaped surface for incremental migration off neverthrow                                    |
 
 ## Type tests
 

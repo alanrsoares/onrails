@@ -36,11 +36,11 @@ bun run bench -- --bundle
 
 ## Layout
 
-| Path | Role |
-|------|------|
-| `src/cases/result.ts` | Result runtime cases |
-| `src/cases/pattern.ts` | Pattern runtime cases |
-| `src/bundle/entries/` | Fair import-graph entrypoints |
-| `src/bundle/measure.ts` | minify + gzip |
-| `RESULTS.md` | Committed snapshot (regenerate with `bench:md`) |
-| `results/*.json` | Local raw output (gitignored) |
+| Path                    | Role                                            |
+| ----------------------- | ----------------------------------------------- |
+| `src/cases/result.ts`   | Result runtime cases                            |
+| `src/cases/pattern.ts`  | Pattern runtime cases                           |
+| `src/bundle/entries/`   | Fair import-graph entrypoints                   |
+| `src/bundle/measure.ts` | minify + gzip                                   |
+| `RESULTS.md`            | Committed snapshot (regenerate with `bench:md`) |
+| `results/*.json`        | Local raw output (gitignored)                   |

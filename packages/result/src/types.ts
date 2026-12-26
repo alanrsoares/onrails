@@ -5,8 +5,7 @@ import { mkErr, mkOk } from "./internal/ctor.js";
  * and `postMessage` hand back. It has no methods; lift it with `Result.from`.
  */
 export type ResultData<T, E> =
-  | { readonly _tag: "Ok"; readonly value: T }
-  | { readonly _tag: "Err"; readonly error: E };
+  { readonly _tag: "Ok"; readonly value: T } | { readonly _tag: "Err"; readonly error: E };
 
 /**
  * Methods every live {@link Result} carries on its (non-enumerable) prototype.

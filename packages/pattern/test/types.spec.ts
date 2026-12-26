@@ -9,9 +9,7 @@ import { when } from "../src/when.js";
 type Provider = "ollama" | "openrouter";
 
 type Event =
-  | { type: "message"; content: string }
-  | { type: "error"; message: string }
-  | { type: "done" };
+  { type: "message"; content: string } | { type: "error"; message: string } | { type: "done" };
 
 describe("pattern types: narrow", () => {
   it("Narrow extracts discriminated members", () => {

@@ -8,8 +8,8 @@ import { map, type Result } from "@onrails/result";
 declare const result: Result<number, string>;
 declare const fn: (n: number) => string;
 
-map(result, fn);   // data-first — best inference for one-shot calls
-map(fn)(result);   // curried, data-last — feeds `pipe(...)` and `flow(...)`
+map(result, fn); // data-first — best inference for one-shot calls
+map(fn)(result); // curried, data-last — feeds `pipe(...)` and `flow(...)`
 ```
 
 `pipe(value, ...fns)` is variadic value-first composition. `flow(...fns)` is the same thing for **defining** a reusable composed function. Both consume the curried (data-last) overload.
@@ -20,12 +20,12 @@ See [README.md](./README.md) for the API reference and decision tree.
 
 To keep codebases readable and consistent, follow the four-tier decision guideline when choosing how to compose operations. Use the simplest pattern that fits your workflow:
 
-| Tier | Use Case | Recommended Pattern |
-| ---- | -------- | ------------------- |
-| **1** | 1–2 steps, linear | direct data-first calls or method chains |
-| **2** | 3+ steps, linear | `pipe` or `flow` |
-| **3** | branchy, value reused | `tryGen` escape hatch |
-| **4** | 4+ named steps, mixed IO | `Railway` builder |
+| Tier  | Use Case                 | Recommended Pattern                      |
+| ----- | ------------------------ | ---------------------------------------- |
+| **1** | 1–2 steps, linear        | direct data-first calls or method chains |
+| **2** | 3+ steps, linear         | `pipe` or `flow`                         |
+| **3** | branchy, value reused    | `tryGen` escape hatch                    |
+| **4** | 4+ named steps, mixed IO | `Railway` builder                        |
 
 `/fluent` is deprecated: call the methods on the carrier instead (`r.map(f)`).
 
@@ -53,12 +53,7 @@ declare const fallback: (e: Error | "invalid") => Result<Input, never>;
 
 // Start from a step with a concrete input: a generic curried first step
 // (`map(normalize)`) leaves the error type with nothing to infer from.
-const process = flow(
-  parseRaw,
-  map(normalize),
-  flatMap(validate),
-  recover(fallback)
-);
+const process = flow(parseRaw, map(normalize), flatMap(validate), recover(fallback));
 ```
 
 ### Tier 3: Branchy, value reused (tryGen)
@@ -100,8 +95,7 @@ declare const db: { profiles: { find: (id: string) => Promise<ProfileRow | null>
 declare const toError: (e: unknown) => Error;
 declare const normalizeProfile: (p: ProfileRow) => { id: string; displayName: string };
 
-const workflow = Railway
-  .fromSync("id", () => IdSchema.parse(raw), toError)
+const workflow = Railway.fromSync("id", () => IdSchema.parse(raw), toError)
   .fromPromise("row", ({ id }) => db.profiles.find(id), toError)
   .require("profile", "row", ({ id }) => ({ kind: "not_found" as const, id }))
   .derive("normalized", ({ profile }) => normalizeProfile(profile))
@@ -138,7 +132,7 @@ const parseOrder = parseJsonWith(OrderSchema);
 // parseUser(raw): Result<User, ParseError | SchemaError>
 ```
 
-Why point-free: the parser's *input* never appears in the definition. Reuse the factory across every schema without binding the data shape.
+Why point-free: the parser's _input_ never appears in the definition. Reuse the factory across every schema without binding the data shape.
 
 ---
 
@@ -147,17 +141,29 @@ Why point-free: the parser's *input* never appears in the definition. Reuse the 
 A typical service-layer flow chains sync validation with async IO.
 
 ```ts
-import { asyncAfter, err, flatMap, flow, mapErr, ok, tap, tryAsync, type Result } from "@onrails/result";
+import {
+  asyncAfter,
+  err,
+  flatMap,
+  flow,
+  mapErr,
+  ok,
+  tap,
+  tryAsync,
+  type Result,
+} from "@onrails/result";
 
 type DbError = { kind: "db"; cause: unknown };
 type User = { id: string; active: boolean; cart: string[] };
 type OrderRow = { id: string; userId: string };
 declare const parseUser: (raw: string) => Result<User, { kind: "parse" }>;
 declare const log: { info: (entry: object) => void };
-declare const db: { orders: { insert: (row: { userId: string; items: string[] }) => Promise<OrderRow> } };
+declare const db: {
+  orders: { insert: (row: { userId: string; items: string[] }) => Promise<OrderRow> };
+};
 
 const saveOrder = flow(
-  parseUser,                                                              // Result<User, { kind: "parse" }>
+  parseUser, // Result<User, { kind: "parse" }>
   flatMap((u) => (u.active ? ok(u) : err({ kind: "inactive" }))),
   mapErr((e) => ({ kind: "input" as const, cause: e })),
   tap((u) => log.info({ msg: "validated", userId: u.id })),
@@ -183,8 +189,8 @@ Three call sites return three error shapes. Tag each one where it is called, wit
 import { flatMap, flow, mapErr, type Result } from "@onrails/result";
 
 type AppError =
-  | { kind: "auth";   reason: string }
-  | { kind: "http";   status: number }
+  | { kind: "auth"; reason: string }
+  | { kind: "http"; status: number }
   | { kind: "decode"; field: string };
 
 type Session = { userId: string };
@@ -194,9 +200,18 @@ declare const verifyToken: (token: string) => Result<Session, "expired" | "bad_s
 declare const fetchProfileSync: (s: Session) => Result<Profile, { status: number }>;
 declare const decodeProfile: (p: Profile) => Result<DTO, { field: string }>;
 
-const authenticate = flow(verifyToken, mapErr((reason): AppError => ({ kind: "auth", reason })));
-const fetchProfile = flow(fetchProfileSync, mapErr(({ status }): AppError => ({ kind: "http", status })));
-const decode = flow(decodeProfile, mapErr(({ field }): AppError => ({ kind: "decode", field })));
+const authenticate = flow(
+  verifyToken,
+  mapErr((reason): AppError => ({ kind: "auth", reason })),
+);
+const fetchProfile = flow(
+  fetchProfileSync,
+  mapErr(({ status }): AppError => ({ kind: "http", status })),
+);
+const decode = flow(
+  decodeProfile,
+  mapErr(({ field }): AppError => ({ kind: "decode", field })),
+);
 
 const loadDashboard = flow(authenticate, flatMap(fetchProfile), flatMap(decode));
 // (token: string) => Result<DTO, AppError>
@@ -222,7 +237,10 @@ declare const orderCache: Map<string, Order>;
 
 // Already holding a Maybe: cross with `toResult`.
 const requireUser = (id: string) =>
-  toResult(find(users, (u) => u.id === id), (): RowMissing => ({ kind: "not_found", id }));
+  toResult(
+    find(users, (u) => u.id === id),
+    (): RowMissing => ({ kind: "not_found", id }),
+  );
 // (id: string) => Result<User, RowMissing>
 
 // Holding a nullable: `nullableToResult` skips the Maybe hop.
@@ -256,15 +274,17 @@ declare const loadFeatureFlags: (id: string) => ResultAsync<Flags, never>;
 
 const buildSummary = (userId: string) =>
   ResultAsync.combineTupleParallel([
-    loadProfile(userId),                                                  // ResultAsync<Profile, ProfileError>
-    loadRecentMetrics(userId),                                            // ResultAsync<Metrics, MetricsError>
-    loadFeatureFlags(userId),                                             // ResultAsync<Flags,   never>
-  ]).map(([profile, metrics, flags]): Summary => ({
-    userId,
-    name: profile.name,
-    score: metrics.score,
-    features: flags.enabled,
-  }));
+    loadProfile(userId), // ResultAsync<Profile, ProfileError>
+    loadRecentMetrics(userId), // ResultAsync<Metrics, MetricsError>
+    loadFeatureFlags(userId), // ResultAsync<Flags,   never>
+  ]).map(
+    ([profile, metrics, flags]): Summary => ({
+      userId,
+      name: profile.name,
+      score: metrics.score,
+      features: flags.enabled,
+    }),
+  );
 // ResultAsync<Summary, ProfileError | MetricsError>
 ```
 
@@ -281,11 +301,13 @@ import { flow } from "@onrails/result/pipe";
 import { err, flatMap, mapErr, ok, type Result } from "@onrails/result";
 
 type LengthError = { kind: "len"; min: number };
-type CharsError  = { kind: "chars"; bad: string };
+type CharsError = { kind: "chars"; bad: string };
 type TooShortError = { kind: "too_short"; min: number };
 
-const requireMin = (min: number) => (s: string): Result<string, LengthError> =>
-  s.length >= min ? ok(s) : err({ kind: "len", min });
+const requireMin =
+  (min: number) =>
+  (s: string): Result<string, LengthError> =>
+    s.length >= min ? ok(s) : err({ kind: "len", min });
 
 const requireAscii = (s: string): Result<string, CharsError> =>
   /^[\x20-\x7e]*$/.test(s) ? ok(s) : err({ kind: "chars", bad: s });
@@ -294,7 +316,9 @@ const validateUsername = flow(
   (raw: string) => raw.trim(),
   requireMin(3),
   flatMap(requireAscii),
-  mapErr((e): TooShortError | CharsError => (e.kind === "len" ? { kind: "too_short", min: e.min } : e)),
+  mapErr((e): TooShortError | CharsError =>
+    e.kind === "len" ? { kind: "too_short", min: e.min } : e,
+  ),
 );
 // (raw: string) => Result<string, TooShortError | CharsError>
 ```
@@ -320,9 +344,11 @@ declare const parseUser: (raw: string) => Result<User, { kind: "parse" }>;
 declare const enrichWithAcl: (u: User) => Result<AclUser, AclError>;
 declare const persistSync: (u: AclUser) => Result<AclUser, DbError>;
 
-const admit = (user: User): Result<{ user: AclUser; admin: boolean }, AclError | DbError | Banned> =>
+const admit = (
+  user: User,
+): Result<{ user: AclUser; admin: boolean }, AclError | DbError | Banned> =>
   tryGen(function* ($) {
-    const acl = yield* $(enrichWithAcl(user));           // unwrap or short-circuit
+    const acl = yield* $(enrichWithAcl(user)); // unwrap or short-circuit
     if (acl.roles.includes("banned")) return err({ kind: "banned", id: user.id });
     const saved = yield* $(persistSync(acl));
     return ok({ user: saved, admin: acl.roles.includes("admin") });
@@ -338,6 +364,7 @@ const ingest = flow(
 Each `yield* $(...)` adds its error type to the inferred `E`. The annotation on `admit` is for readers, not for the compiler. The older arrow form (`tryGen(() => { const acl = $(...) })`) infers `E` only from the values you `return`; annotate it.
 
 `tryGen` is a sync island. Use it when:
+
 - The same intermediate value is referenced three or more times.
 - Conditional branching makes the `flatMap` chain feel inverted.
 - You want `?`-style early returns without method-chaining.
@@ -355,8 +382,8 @@ import { err, type Result } from "@onrails/result";
 
 type Body = { byteLength: number };
 type NetworkError = { kind: "network"; retryable: boolean };
-type RateLimit    = { kind: "rate_limit"; retryAfter: number };
-type Fatal        = { kind: "fatal";  message: string };
+type RateLimit = { kind: "rate_limit"; retryAfter: number };
+type Fatal = { kind: "fatal"; message: string };
 
 declare const fetchSync: (url: string) => Result<Body, NetworkError | RateLimit | Fatal>;
 
@@ -382,16 +409,14 @@ import { recover, err, ok, type Result } from "@onrails/result";
 
 type Body = { byteLength: number };
 type NetworkError = { kind: "network"; retryable: boolean };
-type Fatal        = { kind: "fatal"; message: string };
+type Fatal = { kind: "fatal"; message: string };
 
 declare const fetchSync: (url: string) => Result<Body, NetworkError | Fatal>;
 declare const emptyBody: Body;
 
 const fetchOrEmpty = flow(
   fetchSync,
-  recover((e) =>
-    e.kind === "fatal" ? err(e) : ok(emptyBody),
-  ),
+  recover((e) => (e.kind === "fatal" ? err(e) : ok(emptyBody))),
 );
 // (url: string) => Result<Body, Fatal>
 ```
@@ -402,7 +427,7 @@ The error union narrows automatically — `NetworkError` is absorbed into the Ok
 
 ## 10. Strategy-parametrised flows (closure ladder)
 
-When `recover` needs configuration, take it on the *outer* factory. The inner `flow` still composes point-free over the data.
+When `recover` needs configuration, take it on the _outer_ factory. The inner `flow` still composes point-free over the data.
 
 ```ts
 import { flow } from "@onrails/result/pipe";
@@ -422,14 +447,12 @@ type FetchConfig = {
 const fetchWith = (cfg: FetchConfig) =>
   flow(
     fetchSync,
-    recover((e) =>
-      cfg.propagate(e) || !cfg.fallback ? err(e) : ok(cfg.fallback),
-    ),
+    recover((e) => (cfg.propagate(e) || !cfg.fallback ? err(e) : ok(cfg.fallback))),
     map((body) => body.byteLength),
   );
 
 const fetchOrEmpty = fetchWith({ fallback: emptyBody, propagate: (e) => e.kind === "fatal" });
-const fetchStrict  = fetchWith({ propagate: () => true });
+const fetchStrict = fetchWith({ propagate: () => true });
 // both: (url: string) => Result<number, FetchError>
 ```
 
@@ -447,14 +470,14 @@ import { flatMap, map, type Result } from "@onrails/result";
 
 type Validated = { id: string };
 type Saved = { id: string; at: number };
-type ParseError  = { kind: "parse"; message: string };
+type ParseError = { kind: "parse"; message: string };
 type SchemaError = { kind: "schema"; field: string };
-type DbError     = { kind: "db"; cause: unknown };
+type DbError = { kind: "db"; cause: unknown };
 
-declare const parseJson:      (raw: string)  => Result<unknown, ParseError>;
-declare const validateSchema: (x: unknown)   => Result<Validated, SchemaError>;
-declare const addTimestamp:   (v: Validated) => Validated & { ts: number };
-declare const persist:        (v: Validated & { ts: number }) => Result<Saved, DbError>;
+declare const parseJson: (raw: string) => Result<unknown, ParseError>;
+declare const validateSchema: (x: unknown) => Result<Validated, SchemaError>;
+declare const addTimestamp: (v: Validated) => Validated & { ts: number };
+declare const persist: (v: Validated & { ts: number }) => Result<Saved, DbError>;
 
 // Result-track mini-pipeline — takes raw, returns Result.
 const parseAndValidate = flow(parseJson, flatMap(validateSchema));
@@ -488,7 +511,9 @@ declare const formatSummary: (p: Profile, m: Metrics) => Summary;
 
 const loadSummary = flow(
   fetchProfile,
-  RA.flatMap((profile: Profile) => fetchMetrics(profile).map((metrics) => formatSummary(profile, metrics))),
+  RA.flatMap((profile: Profile) =>
+    fetchMetrics(profile).map((metrics) => formatSummary(profile, metrics)),
+  ),
 );
 // (id: string) => ResultAsync<Summary, Error>
 ```
@@ -527,7 +552,6 @@ Every step reads name-first (`fromSync("id", …)`, `fromPromise("profile", …)
 
 TanStack Query, SWR and React Router loaders expect a `Promise` that **rejects** on failure. `await ra` never rejects, so use `rejectOnErr` from `@onrails/result/extra` as the one exit from the railway. Call it in the `queryFn` / `mutationFn` only, not inside your domain functions.
 
-
 ```ts
 import { type ResultAsync } from "@onrails/result";
 import { rejectOnErr } from "@onrails/result/extra";
@@ -537,7 +561,10 @@ type LoadError = { kind: "not_found" } | { kind: "network"; cause: unknown };
 
 declare const loadUser: (id: string) => ResultAsync<User, LoadError>;
 declare const saveUser: (user: User) => ResultAsync<User, LoadError>;
-declare const useQuery: <T, E>(opts: { queryKey: unknown[]; queryFn: () => Promise<T> }) => { data?: T; error: E | null };
+declare const useQuery: <T, E>(opts: {
+  queryKey: unknown[];
+  queryFn: () => Promise<T>;
+}) => { data?: T; error: E | null };
 declare const useMutation: <T, V>(opts: { mutationFn: (v: V) => Promise<T> }) => unknown;
 
 const query = useQuery<User, LoadError>({
@@ -549,7 +576,6 @@ const query = useQuery<User, LoadError>({
 useMutation({ mutationFn: (user: User) => rejectOnErr(saveUser(user)) });
 ```
 
-
 The `Err` value becomes the rejection reason as-is, so `query.error` is your tagged error, not a wrapped `Error`. TanStack Query types `error` as `Error` by default. Pass `E` as the second type argument (as above), or register it globally with `Register.defaultError`. `rejectOnErr` is not an `unwrap*` call, so the `no-unsafe-unwrap` lint rules do not flag it.
 
 ---
@@ -557,7 +583,6 @@ The `Err` value becomes the rejection reason as-is, so `query.error` is your tag
 ## 15. One step at a time, keep going on failure (`traverseSeq` / `foldSeq`)
 
 `ResultAsync.combine` takes carriers that have already started and stops at the first `Err`. When steps must run **in turn** (two at once collide, or a step reads what the step before it produced) and a failed step must not stop the rest, use `traverseSeq` or `foldSeq`. Both take sync or async iterables.
-
 
 ```ts
 import { foldSeq, traverseSeq, type ResultAsync } from "@onrails/result";
@@ -567,7 +592,11 @@ type Anchor = { id: string };
 type AddError = { kind: "missing"; id: string };
 
 declare const changeState: (id: number) => ResultAsync<"done", StateError>;
-declare const addTopic: (bookId: string, id: string, after: Anchor | null) => ResultAsync<void, AddError>;
+declare const addTopic: (
+  bookId: string,
+  id: string,
+  after: Anchor | null,
+) => ResultAsync<void, AddError>;
 declare const topicPages: () => AsyncIterable<string>;
 
 // Move each object in turn; report the ids that were refused.
@@ -581,7 +610,6 @@ const added = foldSeq(topicPages(), null as Anchor | null, (after, id) =>
 // ResultAsync<{ missing: number }, never>
 ```
 
-
 The carrier never fails (`E = never`): each failure is data in `failed`, with the item it ran on. A step that throws is a defect, so wrap throwing calls in `tryAsync`.
 
 ---
@@ -589,7 +617,6 @@ The carrier never fails (`E = never`): each failure is data in `failed`, with th
 ## 16. Iterables in, `Maybe` / `Result` out
 
 Native iterators and Iterator Helpers stay lazy; the aggregation helpers accept any `Iterable`, so there is no need to spread into an array first. Lookups that can miss return `Maybe`, since "no element" is expected absence.
-
 
 ```ts
 import { combine, type Result } from "@onrails/result";
@@ -602,17 +629,16 @@ declare const rows: Map<string, Row>;
 declare const lines: () => Generator<string>;
 declare const parseLine: (line: string, n: number) => Result<Row, ParseError>;
 
-const firstLive = find(rows.values(), (r) => !r.deleted);   // Maybe<Row>
-const newest = last(rows.keys());                            // Maybe<string>
-const label = unwrapOr(head(rows.keys()), "none");           // string
+const firstLive = find(rows.values(), (r) => !r.deleted); // Maybe<Row>
+const newest = last(rows.keys()); // Maybe<string>
+const label = unwrapOr(head(rows.keys()), "none"); // string
 
 function* parsed(): Generator<Result<Row, ParseError>> {
   let n = 0;
   for (const line of lines()) yield parseLine(line, ++n);
 }
-const all = combine(parsed());   // Result<Row[], ParseError>: stops reading at the first bad line
+const all = combine(parsed()); // Result<Row[], ParseError>: stops reading at the first bad line
 ```
-
 
 `combine` and `allOk` stop pulling at the first `Err`; `find` and `head` stop at the first hit. `last` walks the whole iterable unless it is an array.
 
@@ -698,8 +724,8 @@ const load = (key: string): Maybe<Result<User, LoadError>> =>
     Result.from(JSON.parse(raw) as ResultData<User, LoadError>),
   );
 
-worker.postMessage(some({ id: "u1", name: "Ada" }));       // arrives as plain data
-const copy = Maybe.from(structuredClone(some(1))).map((n) => n + 1);   // Maybe<number>
+worker.postMessage(some({ id: "u1", name: "Ada" })); // arrives as plain data
+const copy = Maybe.from(structuredClone(some(1))).map((n) => n + 1); // Maybe<number>
 ```
 
 `Result.from` checks only `_tag`. Use it for data your own code wrote; validate untrusted input with a schema first. A `_tag` it does not know is a defect: `Result.from` throws `TypeError`.
@@ -719,7 +745,10 @@ declare const parseUser: (raw: string) => Result<User, { kind: "parse" }>;
 declare const render: (load: () => ResultAsync<User, LoadError>) => { status: string };
 // your test runner:
 declare const it: (name: string, fn: () => void | Promise<void>) => void;
-declare const expect: (value: unknown) => { toBe: (v: unknown) => void; toEqual: (v: unknown) => void };
+declare const expect: (value: unknown) => {
+  toBe: (v: unknown) => void;
+  toEqual: (v: unknown) => void;
+};
 
 it("parses a user", () => {
   expect(unwrapOk(parseUser('{"id":"u1","name":"Ada"}')).name).toBe("Ada");
@@ -815,7 +844,7 @@ const loadProfilePage = (id: string) =>
 Pipelines should read top-to-bottom and each step should do one obvious thing. Reach for `pipe` when:
 
 - ≥ 3 sequential steps.
-- Each step has a clear *what*, not a clever *how*.
+- Each step has a clear _what_, not a clever _how_.
 - Errors compose cleanly via `mapErr` / `recover`.
 
 Avoid point-free when:

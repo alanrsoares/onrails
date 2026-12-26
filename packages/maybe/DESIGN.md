@@ -14,24 +14,22 @@ Expected absence as a tagged union — not failure. Pairs with `@onrails/result`
 ## Runtime model
 
 ```ts
-type Maybe<T> =
-  | { readonly _tag: "Some"; readonly value: T }
-  | { readonly _tag: "None" };
+type Maybe<T> = { readonly _tag: "Some"; readonly value: T } | { readonly _tag: "None" };
 ```
 
 ## API parity with `@onrails/result`
 
-| Result | Maybe |
-|--------|-------|
-| `ok` / `err` | `some` / `none` |
-| `map` (dual) | `map` (dual) |
-| `flatMap` (dual) | `flatMap` (dual) |
-| `match` (positional, dual) | `match` (positional, dual) |
-| `unwrapOr` | `unwrapOr` |
-| — | `compactMap` (`compact` ∘ `map`) |
-| — | `optional` (`flatMap` ∘ `fromNullable`) |
-| — | `orElse` (fallback on `None`, zero-arg) |
-| — | `filter` (`Some` failing `pred` → `None`) |
+| Result                     | Maybe                                     |
+| -------------------------- | ----------------------------------------- |
+| `ok` / `err`               | `some` / `none`                           |
+| `map` (dual)               | `map` (dual)                              |
+| `flatMap` (dual)           | `flatMap` (dual)                          |
+| `match` (positional, dual) | `match` (positional, dual)                |
+| `unwrapOr`                 | `unwrapOr`                                |
+| —                          | `compactMap` (`compact` ∘ `map`)          |
+| —                          | `optional` (`flatMap` ∘ `fromNullable`)   |
+| —                          | `orElse` (fallback on `None`, zero-arg)   |
+| —                          | `filter` (`Some` failing `pred` → `None`) |
 
 ## Type tests
 
@@ -39,10 +37,10 @@ type Maybe<T> =
 
 ## Exports
 
-| Subpath | Purpose |
-|---------|---------|
-| `@onrails/maybe` | Core |
-| `@onrails/maybe/fluent` | Dot-style chains (deprecated) |
+| Subpath                  | Purpose                                   |
+| ------------------------ | ----------------------------------------- |
+| `@onrails/maybe`         | Core                                      |
+| `@onrails/maybe/fluent`  | Dot-style chains (deprecated)             |
 | `@onrails/maybe/interop` | `Result` bridge (peer: `@onrails/result`) |
 
 ## Deferred

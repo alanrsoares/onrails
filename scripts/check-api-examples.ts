@@ -38,7 +38,9 @@ if (isErr(result)) {
 }
 
 const { total, packages, failures } = result.value;
-console.log(`Checked ${total} @example snippet${total === 1 ? "" : "s"} across ${packages} packages.`);
+console.log(
+  `Checked ${total} @example snippet${total === 1 ? "" : "s"} across ${packages} packages.`,
+);
 
 if (!failures.length) {
   console.log("All examples compile against the current API. ✓");

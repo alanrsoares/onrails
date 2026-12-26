@@ -9,12 +9,12 @@ and the diagrams read as one system.
 
 ## Assets
 
-| File | Use |
-| --- | --- |
-| `mark.svg` | Primary mark. Use at **32px and up**. |
-| `mark-sm.svg` | Small-size mark: tracks farther apart, heavier strokes, so it survives **16–24px**. Shipped as `apps/docs/app/icon.svg` (favicon and nav). |
-| `mark-mono.svg` | Single-colour mark that inherits `currentColor`; the tracks drop to 40% opacity. For print, terminals, and anywhere colour can't go. |
-| `preview.html` | Contact sheet: every size, light and dark, plus the lockup. Open in a browser. |
+| File            | Use                                                                                                                                        |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `mark.svg`      | Primary mark. Use at **32px and up**.                                                                                                      |
+| `mark-sm.svg`   | Small-size mark: tracks farther apart, heavier strokes, so it survives **16–24px**. Shipped as `apps/docs/app/icon.svg` (favicon and nav). |
+| `mark-mono.svg` | Single-colour mark that inherits `currentColor`; the tracks drop to 40% opacity. For print, terminals, and anywhere colour can't go.       |
+| `preview.html`  | Contact sheet: every size, light and dark, plus the lockup. Open in a browser.                                                             |
 
 ## Geometry
 
@@ -29,11 +29,11 @@ Keep the switch at 45°. Railway schematics only use horizontal, vertical and
 
 ## Colour
 
-| Role | Token |
-| --- | --- |
-| Tracks | `#8b919a` |
-| Lit route (Ok) | `#10b981` emerald-500 |
-| Err, illustrations only | `#ef4444` red-500 |
+| Role                    | Token                 |
+| ----------------------- | --------------------- |
+| Tracks                  | `#8b919a`             |
+| Lit route (Ok)          | `#10b981` emerald-500 |
+| Err, illustrations only | `#ef4444` red-500     |
 
 Both colours are mid-tones, so one file works on light and dark backgrounds.
 The mark never uses the Err red: it shows the route, not a failure.
