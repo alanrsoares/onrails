@@ -90,7 +90,7 @@
     "prepublishOnly": "bun run build"
   },
   "devDependencies": {
-    "@onrails/result": "workspace:*",
+    "@onrails/result": "workspace:^",
     "fast-check": "catalog:",
     "ts-expect": "catalog:",
     "tsup": "catalog:"
