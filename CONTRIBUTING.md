@@ -31,11 +31,10 @@ Do not add `Co-authored-by` footers for AI tools (Cursor, Copilot, Claude, etc.)
 
 - One package per PR, ideally.
 - Add or update tests for behavior changes.
+- Add a changeset (`bun run changeset`) when you change a published package, or `bunx changeset --empty` when the change needs no release. CI checks it.
 - For shim/compat changes, add or extend a case in `packages/result/test/neverthrow-conformance.spec.ts`.
 - Open an issue before large API changes. The published surface is small; please don't add new exports without a discussion.
 
 ## Releases
 
 Releases are automated: see [AGENTS.md](./AGENTS.md#releases). Do not change package versions by hand.
-
-`.release-please-manifest.json` and each `packages/*/package.json` version must match what is on npm. Close a stale release PR; the next push to `main` opens a fresh one.
