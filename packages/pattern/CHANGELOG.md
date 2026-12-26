@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.4.5](https://github.com/alanrsoares/onrails/compare/pattern-v0.4.4...pattern-v0.4.5) (2026-12-24)
+## 0.4.5 ([2026-12-24](https://github.com/alanrsoares/onrails/compare/pattern-v0.4.4...pattern-v0.4.5))
 
 
 ### Performance Improvements

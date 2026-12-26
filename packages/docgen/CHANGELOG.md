@@ -1,6 +1,6 @@
 # Changelog
 
-## [2.0.5](https://github.com/alanrsoares/onrails/compare/docgen-v2.0.4...docgen-v2.0.5) (2026-12-24)
+## 2.0.5 ([2026-12-24](https://github.com/alanrsoares/onrails/compare/docgen-v2.0.4...docgen-v2.0.5))
 
 
 ### Dependencies

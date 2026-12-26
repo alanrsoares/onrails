@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.2.2](https://github.com/alanrsoares/onrails/compare/biome-plugin-v0.2.1...biome-plugin-v0.2.2) (2026-12-25)
+## 0.2.2 ([2026-12-25](https://github.com/alanrsoares/onrails/compare/biome-plugin-v0.2.1...biome-plugin-v0.2.2))
 
 
 ### Bug Fixes

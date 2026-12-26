@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.3.5](https://github.com/alanrsoares/onrails/compare/maybe-v0.3.4...maybe-v0.3.5) (2026-12-24)
+## 0.3.5 ([2026-12-24](https://github.com/alanrsoares/onrails/compare/maybe-v0.3.4...maybe-v0.3.5))
 
 
 ### Performance Improvements

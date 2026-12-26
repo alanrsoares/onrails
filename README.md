@@ -119,7 +119,7 @@ for compat-only method chains that need manual or future AST-codemod follow-up.
 
 ## Status
 
-Experimental. Versions stay in `0.x` until the public API + compat surface settle. Released and tagged per-package via [release-please](https://github.com/googleapis/release-please-action).
+Experimental. Versions stay in `0.x` until the public API + compat surface settle. Released and tagged per package (`@onrails/result@<version>`) via [Changesets](https://github.com/changesets/changesets).
 
 ## License
 

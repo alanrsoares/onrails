@@ -60,14 +60,16 @@ fix(codemod): handle dynamic import() expressions
 
 - One package per PR where possible. Behavior changes need tests.
 - A change to the neverthrow shim extends [`neverthrow-conformance.spec.ts`](packages/result/test/neverthrow-conformance.spec.ts).
+- A change to a published package needs a changeset: `bun run changeset`. If it needs no release, run `bunx changeset --empty`. The PR title does not matter to the release.
+- While a package is `0.x`: `patch` for a fix or a feature, `minor` for a breaking change. A `minor` of `result` gives `maybe`, `codemod` and `docgen` a `patch`, because their range moves.
 - The required check is "Typecheck, lint, test".
 
 ## Releases
 
-- [release-please](https://github.com/googleapis/release-please-action) opens a release PR when a `feat` or `fix` reaches `main`. A merge of that PR publishes each new version with OIDC and provenance. Do not change versions by hand.
-- **It reads a squash commit by its header, which is the PR title.** A PR with a `feat` inside but a `chore` title ships nothing. Give every PR the highest releasable type that it contains.
-- Retry a failed publish with `gh workflow run release.yml`: it publishes every version that is not on npm.
-- Local fallback, without provenance: `bun run release:all` on a clean `main`, after `npm login` (`-- --otp=<code>`, `-- --dry-run`).
+- When a changeset that names a package reaches `main`, `release.yml` opens or updates the pull request "chore(release): version packages". An empty changeset waits for the next one. GitHub can hold CI on that pull request: approve the run by hand.
+- When it merges, `release.yml` publishes every version that is not on npm, with OIDC and provenance, then makes the tags and the GitHub releases. It uses no npm token.
+- Retry a failed publish with a manual run of the Release workflow. It skips what is on npm.
+- Publish the first version of a new package from a clean `main` with `bun run release`. Then add its trusted publisher on npmjs.com (workflow `release.yml`).
 
 ## Type + error model
 
