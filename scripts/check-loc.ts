@@ -1,8 +1,8 @@
 #!/usr/bin/env bun
 /**
  * Per-file line-count guard. Biome has no whole-file LOC rule (only
- * `noExcessiveLinesPerFunction`), so this enforces it for `bun check` and the
- * pre-commit hook. Targets God-files/barrels, not cohesive small-function modules.
+ * `noExcessiveLinesPerFunction`), so this enforces it for `bun run check` and
+ * the pre-push hook. Targets God-files/barrels, not cohesive small-function modules.
  */
 import { Glob } from "bun";
 
