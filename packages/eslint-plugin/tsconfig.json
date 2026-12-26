@@ -5,5 +5,5 @@
     "checkJs": true,
     "types": ["bun"]
   },
-  "include": ["src/**/*.js"]
+  "include": ["src/**/*.js", "test/**/*.js"]
 }
