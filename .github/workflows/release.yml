@@ -87,7 +87,7 @@ jobs:
           bun-version: 1.4.4
       # npm >= 11.5.1 is required for trusted publishing; Node 24 ships it.
       - if: steps.gate.outputs.released == 'true'
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
