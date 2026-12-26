@@ -66,8 +66,8 @@ fix(codemod): handle dynamic import() expressions
 
 ## Releases
 
-- A merge to `main` opens or updates the pull request "chore(release): version packages". GitHub can hold CI on that pull request: approve the run by hand.
-- When it merges, `release.yml` publishes every version that is not on npm, with OIDC and provenance, then makes the tags and the GitHub releases. No npm token exists.
+- When a changeset that names a package reaches `main`, `release.yml` opens or updates the pull request "chore(release): version packages". An empty changeset waits for the next one. GitHub can hold CI on that pull request: approve the run by hand.
+- When it merges, `release.yml` publishes every version that is not on npm, with OIDC and provenance, then makes the tags and the GitHub releases. It uses no npm token.
 - Retry a failed publish with a manual run of the Release workflow. It skips what is on npm.
 - Publish the first version of a new package from a clean `main` with `bun run release`. Then add its trusted publisher on npmjs.com (workflow `release.yml`).
 
