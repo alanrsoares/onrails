@@ -14,10 +14,10 @@ const config = {
     unoptimized: true,
   },
   transpilePackages: ["@onrails/result", "@onrails/maybe", "@onrails/pattern"],
-  // twoslash + its VFS do dynamic fs/module access that the bundler can't
-  // statically resolve; keep them external so they run as plain Node at
-  // prerender (used by components/twoslash-snippet.tsx).
-  serverExternalPackages: ["twoslash", "typescript", "@typescript/vfs"],
+  // typescript does dynamic fs/module access that the bundler can't statically
+  // resolve; keep it external so it runs as plain Node at prerender (used by
+  // fumadocs-twoslash in components/twoslash-snippet.tsx).
+  serverExternalPackages: ["typescript"],
 };
 
 export default withMDX(config);

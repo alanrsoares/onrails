@@ -1,5 +1,4 @@
 import { resolve } from "node:path";
-import ts from "typescript6";
 
 // Resolve @onrails/* to source (not built dist) so hover types never go stale.
 // Shared by the MDX pipeline (source.config.ts) and the server-rendered
@@ -35,17 +34,18 @@ export const processHoverDocs = (docs: string): string =>
     .replace(/(\()[ \t]+/g, "$1")
     .trim();
 
+// fumadocs-twoslash 4 runs on the TypeScript 7 API: options are in
+// tsconfig.json form, and `baseUrl` is gone, so `paths` are absolute.
 export const twoslashCompilerOptions = {
-  baseUrl: repoRoot,
-  moduleResolution: ts.ModuleResolutionKind.Bundler,
-  module: ts.ModuleKind.ESNext,
-  target: ts.ScriptTarget.ES2022,
+  moduleResolution: "bundler",
+  module: "esnext",
+  target: "es2022",
   strict: true,
   paths: {
-    "@onrails/result": ["packages/result/src/index.ts"],
-    "@onrails/result/*": ["packages/result/src/*"],
-    "@onrails/maybe": ["packages/maybe/src/index.ts"],
-    "@onrails/maybe/*": ["packages/maybe/src/*"],
-    "@onrails/pattern": ["packages/pattern/src/index.ts"],
+    "@onrails/result": [resolve(repoRoot, "packages/result/src/index.ts")],
+    "@onrails/result/*": [resolve(repoRoot, "packages/result/src/*")],
+    "@onrails/maybe": [resolve(repoRoot, "packages/maybe/src/index.ts")],
+    "@onrails/maybe/*": [resolve(repoRoot, "packages/maybe/src/*")],
+    "@onrails/pattern": [resolve(repoRoot, "packages/pattern/src/index.ts")],
   },
 };
