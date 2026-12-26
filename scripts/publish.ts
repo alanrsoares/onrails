@@ -115,7 +115,11 @@ for (const p of pending) {
   }
   const flags = [...(otp ? [otp] : []), ...(dryRun ? ["--dry-run"] : [])];
   console.log(`+ ${p.name}@${p.version}${dryRun ? " (dry run)" : ""}`);
-  const res = await $`npm publish ${join(packDir, tarball.split("/").pop() ?? tarball)} --access public ${flags}`.nothrow();
+  // Inherit the terminal: npm only offers its 2FA browser login on a TTY.
+  const res = Bun.spawnSync(
+    ["npm", "publish", join(packDir, tarball.split("/").pop() ?? tarball), "--access", "public", ...flags],
+    { stdio: ["inherit", "inherit", "inherit"] },
+  );
   if (res.exitCode !== 0) fail(`publish failed for ${p.name}@${p.version}; fix it and rerun`);
 }
 console.log(dryRun ? "Dry run complete." : `Published ${pending.length} package(s).`);
