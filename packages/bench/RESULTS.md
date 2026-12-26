@@ -5,81 +5,87 @@
 
 ## Environment
 
-- date: 2026-10-12T02:25:26.960Z
-- bun: 1.4.2
+- date: 2026-12-26T10:51:10.624Z
+- bun: 1.5.0
 - platform: darwin/arm64
 
 ### Versions
 
-- `@onrails/result`@0.4.2
-- `@onrails/pattern`@0.3.5
+- `@onrails/result`@0.5.5
+- `@onrails/pattern`@0.4.5
 - `neverthrow`@8.2.0
-- `ts-pattern`@5.9.0
+- `ts-pattern`@5.9.2
 - `mitata`@1.0.34
 
 ## Runtime (avg)
 
 | benchmark | avg |
 |---|---:|
-| `core.ok` | 4.08 ns |
-| `nt.ok` | 2.59 ns |
-| `compat.ok` | 6.23 ns |
-| `core.err` | 4.01 ns |
-| `nt.err` | 3.26 ns |
-| `compat.err` | 6.66 ns |
-| `core.map×1` | 8.23 ns |
-| `nt.map×1` | 7.29 ns |
-| `compat.map×1` | 11.72 ns |
-| `core.map×5` | 21.89 ns |
-| `nt.map×5` | 21.36 ns |
-| `compat.map×5` | 36.39 ns |
-| `core.map×20` | 82.54 ns |
-| `nt.map×20` | 76.40 ns |
-| `compat.map×20` | 126.09 ns |
-| `core.flatMap×1` | 10.61 ns |
-| `nt.andThen×1` | 7.59 ns |
-| `compat.andThen×1` | 19.09 ns |
-| `core.flatMap×5` | 30.48 ns |
-| `nt.andThen×5` | 20.35 ns |
-| `compat.andThen×5` | 70.50 ns |
-| `core.flatMap×20` | 108.23 ns |
-| `nt.andThen×20` | 74.19 ns |
-| `compat.andThen×20` | 264.98 ns |
-| `core.match.ok` | 2.20 ns |
-| `nt.match.ok` | 1.70 ns |
-| `compat.match.ok` | 2.30 ns |
-| `core.match.err` | 2.24 ns |
-| `nt.match.err` | 3.02 ns |
-| `compat.match.err` | 4.12 ns |
-| `core.combine×4` | 15.19 ns |
-| `nt.combine×4` | 26.62 ns |
-| `compat.combine×4` | 25.36 ns |
-| `core.combine×16` | 62.56 ns |
-| `nt.combine×16` | 100.89 ns |
-| `compat.combine×16` | 91.33 ns |
-| `core.async.chain` | 290.59 ns |
-| `nt.async.chain` | 412.24 ns |
-| `compat.async.chain` | 316.02 ns |
-| `pattern.disc4.first` | 91.76 ns |
-| `tsp.disc4.first` | 64.39 ns |
-| `pattern.disc4.first.hoisted` | 5.15 ns |
-| `pattern.disc4.mid` | 89.90 ns |
-| `tsp.disc4.mid` | 128.62 ns |
-| `pattern.disc4.mid.hoisted` | 14.22 ns |
-| `pattern.disc4.last` | 75.67 ns |
-| `tsp.disc4.last` | 145.84 ns |
-| `pattern.disc4.last.hoisted` | 17.20 ns |
-| `pattern.disc8.last` | 152.10 ns |
-| `tsp.disc8.last` | 279.81 ns |
-| `pattern.literal` | 48.36 ns |
-| `tsp.literal` | 56.09 ns |
-| `pattern.literal.hoisted` | 10.38 ns |
-| `pattern.when` | 21.85 ns |
-| `tsp.when` | 74.18 ns |
-| `pattern.matchTag.ok` | 4.70 ns |
-| `tsp.matchTag.ok` | 58.26 ns |
-| `pattern.matchTag.err` | 4.94 ns |
-| `tsp.matchTag.err` | 99.77 ns |
+| `core.ok` | 3.46 ns |
+| `nt.ok` | 2.01 ns |
+| `compat.ok` | 5.74 ns |
+| `core.err` | 3.19 ns |
+| `nt.err` | 2.03 ns |
+| `compat.err` | 5.74 ns |
+| `core.map×1` | 7.16 ns |
+| `nt.map×1` | 5.80 ns |
+| `compat.map×1` | 10.08 ns |
+| `core.map×5` | 22.87 ns |
+| `nt.map×5` | 20.43 ns |
+| `compat.map×5` | 31.75 ns |
+| `core.map×20` | 81.06 ns |
+| `nt.map×20` | 73.57 ns |
+| `compat.map×20` | 106.83 ns |
+| `core.flatMap×1` | 8.59 ns |
+| `nt.andThen×1` | 6.64 ns |
+| `compat.andThen×1` | 17.13 ns |
+| `core.flatMap×5` | 25.38 ns |
+| `nt.andThen×5` | 20.77 ns |
+| `compat.andThen×5` | 64.27 ns |
+| `core.flatMap×20` | 92.12 ns |
+| `nt.andThen×20` | 74.17 ns |
+| `compat.andThen×20` | 233.65 ns |
+| `core.fn.map.dataFirst×5` | 19.60 ns |
+| `core.fn.map.curried×5` | 36.28 ns |
+| `core.fn.flatMap.dataFirst×5` | 20.38 ns |
+| `core.fn.pipe×5` | 41.02 ns |
+| `core.match.ok` | 1.72 ns |
+| `nt.match.ok` | 1.51 ns |
+| `compat.match.ok` | 2.32 ns |
+| `core.match.err` | 1.52 ns |
+| `nt.match.err` | 1.58 ns |
+| `compat.match.err` | 2.55 ns |
+| `core.combine×4` | 10.63 ns |
+| `nt.combine×4` | 24.78 ns |
+| `compat.combine×4` | 18.71 ns |
+| `core.combine×16` | 49.53 ns |
+| `nt.combine×16` | 90.76 ns |
+| `compat.combine×16` | 69.30 ns |
+| `core.async.chain` | 168.86 ns |
+| `nt.async.chain` | 309.32 ns |
+| `core.async.chain×8` | 380.24 ns |
+| `nt.async.chain×8` | 977.04 ns |
+| `compat.async.chain` | 179.30 ns |
+| `pattern.disc4.first` | 33.26 ns |
+| `tsp.disc4.first` | 51.45 ns |
+| `pattern.disc4.first.hoisted` | 0.16 ns |
+| `pattern.disc4.mid` | 36.86 ns |
+| `tsp.disc4.mid` | 91.20 ns |
+| `pattern.disc4.mid.hoisted` | 5.20 ns |
+| `pattern.disc4.last` | 41.64 ns |
+| `tsp.disc4.last` | 122.61 ns |
+| `pattern.disc4.last.hoisted` | 7.51 ns |
+| `pattern.disc8.last` | 92.46 ns |
+| `tsp.disc8.last` | 242.80 ns |
+| `pattern.literal` | 20.85 ns |
+| `tsp.literal` | 48.51 ns |
+| `pattern.literal.hoisted` | 5.00 ns |
+| `pattern.when` | 8.99 ns |
+| `tsp.when` | 62.97 ns |
+| `pattern.matchTag.ok` | 2.83 ns |
+| `tsp.matchTag.ok` | 35.73 ns |
+| `pattern.matchTag.err` | 2.67 ns |
+| `tsp.matchTag.err` | 64.62 ns |
 
 ## Bundle (fair import graphs)
 
@@ -87,7 +93,7 @@ Headline metric is **minify+gzip**. These are sizes of the listed import graphs,
 
 | import graph | minify | minify+gzip |
 |---|---:|---:|
-| `result-onrails` | 3,609 B | 1,080 B |
-| `result-neverthrow` | 6,797 B | 2,030 B |
-| `pattern-onrails` | 1,772 B | 827 B |
-| `pattern-ts-pattern` | 8,470 B | 2,805 B |
+| `result-onrails` | 4,525 B | 1,438 B |
+| `result-neverthrow` | 6,797 B | 2,025 B |
+| `pattern-onrails` | 1,855 B | 857 B |
+| `pattern-ts-pattern` | 8,470 B | 2,790 B |

@@ -45,28 +45,28 @@ bun run bench:md
 
 ## Snapshot (illustrative)
 
-From the committed RESULTS.md (Bun 1.4.2, darwin/arm64,
-`@onrails/result` 0.4.2, `@onrails/pattern` 0.3.5, neverthrow 8.2.0,
-ts-pattern 5.9.0). Prefer the file over this page if they disagree.
+From the committed RESULTS.md (Bun 1.5.0, darwin/arm64,
+`@onrails/result` 0.5.5, `@onrails/pattern` 0.4.5, neverthrow 8.2.0,
+ts-pattern 5.9.2). Prefer the file over this page if they disagree.
 
 ### Bundle (minify+gzip of fair import graphs)
 
 | Import graph | minify+gzip |
 | --- | ---: |
-| `@onrails/result` (ok/map/flatMap/match/combine) | 1,080 B |
-| neverthrow (same surface) | 2,030 B |
-| `@onrails/pattern` (match/when/matchTag) | 827 B |
-| ts-pattern (same surface) | 2,805 B |
+| `@onrails/result` (ok/map/flatMap/match/combine) | 1,438 B |
+| neverthrow (same surface) | 2,025 B |
+| `@onrails/pattern` (match/when/matchTag) | 857 B |
+| ts-pattern (same surface) | 2,790 B |
 
 ### Result runtime (avg)
 
 | Case | `@onrails/result` | neverthrow |
 | --- | ---: | ---: |
-| `ok` | 4.1 ns | 2.6 ns |
-| `map` ×20 | 83 ns | 76 ns |
-| `flatMap` / `andThen` ×20 | 108 ns | 74 ns |
-| `combine` ×16 | 63 ns | 101 ns |
-| short `ResultAsync` chain | 291 ns | 412 ns |
+| `ok` | 3.5 ns | 2.0 ns |
+| `map` ×20 | 81 ns | 74 ns |
+| `flatMap` / `andThen` ×20 | 92 ns | 74 ns |
+| `combine` ×16 | 50 ns | 91 ns |
+| short `ResultAsync` chain | 169 ns | 309 ns |
 
 Sync map is near parity. neverthrow is ahead on deep `andThen`. onrails is ahead
 on `combine` and the short async chain in this run. Prefer core carriers over
@@ -76,16 +76,17 @@ the compat shim on hot paths after migration.
 
 | Case | `@onrails/pattern` | ts-pattern |
 | --- | ---: | ---: |
-| disc4 first (rebuild) | 92 ns | 64 ns |
-| disc4 first (hoisted) | 5.2 ns | — |
-| disc4 last (rebuild) | 76 ns | 146 ns |
-| literal (rebuild) | 48 ns | 56 ns |
-| `when` | 22 ns | 74 ns |
-| `matchTag` (Ok) | 4.7 ns | 58 ns |
+| disc4 first (rebuild) | 33 ns | 51 ns |
+| disc4 mid (hoisted) | 5.2 ns | — |
+| disc4 last (rebuild) | 42 ns | 123 ns |
+| literal (rebuild) | 21 ns | 49 ns |
+| `when` | 9.0 ns | 63 ns |
+| `matchTag` (Ok) | 2.8 ns | 36 ns |
 
-ts-pattern wins first-branch rebuild in this run. Mid/last discriminant,
-literal, `when`, and especially `matchTag` favor onrails. Hoisted matchers
-remove builder cost; use curried `match<T>()` when the same match runs often.
+onrails is ahead in every overlapping case of this run, most of all in
+`matchTag`. Hoisted matchers remove builder cost; use curried `match<T>()` when
+the same match runs often. RESULTS.md shows 0.16 ns for the hoisted first
+branch: the JIT removed that work, so do not cite the number.
 
 ## Reading the numbers
 
