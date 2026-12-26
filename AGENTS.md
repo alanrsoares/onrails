@@ -1,56 +1,73 @@
 # AGENTS.md
 
-Operating rules for human + AI contributors. Repo-local; overrides external skill defaults.
+Operating rules for human and AI contributors. Repo-local: they override external skill defaults.
 
 ## What this repo is
 
-`onrails` is the railway-oriented primitive set for TypeScript — `Result` / `ResultAsync`, `Maybe`, exhaustive `match`, plus a codemod, ESLint plugin, and Biome plugin to migrate consumers off `neverthrow`. Library-only; no runtime IO, no servers, no DB.
+`onrails` is the railway-oriented primitive set for TypeScript, plus the tools to move consumers off `neverthrow` and to document the API. Library-only: no servers, no DB.
 
-Per-package design notes: [result](packages/result/DESIGN.md) · [maybe](packages/maybe/DESIGN.md) · [pattern](packages/pattern/DESIGN.md). Worked composition examples: [result/RECIPES.md](packages/result/RECIPES.md).
-
-## Agent skills
-
-This repository defines local agent skills under `skills/` for AI coders to load and use:
-
-- **`result-composition`** — primitive composition, dual-form currying, pipe/flow.
-- **`railway-do-notation`** — named-context workflows with the Railway builder.
-
-To add these skills to your environment:
-
-```bash
-npx skills add alanrsoares/onrails@result-composition
-npx skills add alanrsoares/onrails@railway-do-notation
-```
+- `result`, `maybe`, `pattern`: `Result` / `ResultAsync`, `Maybe`, exhaustive `match`. Design notes: [result](packages/result/DESIGN.md) · [maybe](packages/maybe/DESIGN.md) · [pattern](packages/pattern/DESIGN.md). Worked compositions: [RECIPES.md](packages/result/RECIPES.md).
+- `codemod`, `eslint-plugin`, `biome-plugin`: migration and lint rules. The codemod is a Bun CLI and ships its TypeScript source.
+- `docgen`, `twoslash`: the API reference generator and the snippet extractor that `apps/docs` uses.
+- `bench`, `examples`: private. `examples` holds the source of the docs snippets.
 
 ## Toolchain
 
-- **Bun ≥ 1.3.9**. Use `bun`, `bun run`, `bun test`, `bunx`. No npm/yarn/pnpm.
-- **Biome** for lint + format ([`biome.json`](biome.json)). Root config dogfoods `@onrails/biome-plugin` grit rules (with `result` internals excluded). Run `bun lint:fix` before pushing.
-- **TypeScript strict** — `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `verbatimModuleSyntax` ([`tsconfig.base.json`](tsconfig.base.json)).
-- **`bun:test`** runtime; **`ts-expect`** (`expectType` / `TypeEqual`) compile-time.
-- **Husky** installs hooks on `bun install`: `pre-commit` runs `bun check`, `commit-msg` runs commitlint.
+- **Bun** only, at the version in `packageManager`. No npm, yarn or pnpm. The one exception is `npm publish`, in `scripts/publish.ts`.
+- **Biome** for lint and format: `biome.base.json` is the shared base, `biome.json` holds the overrides of this repo. They run the `@onrails/biome-plugin` grit rules on our own `src`, except in `result`, `biome-plugin` and `bench`.
+- **TypeScript** strict, from `tsconfig.base.json`. No package turns a flag off; `apps/docs` keeps the config that Next expects. Packages compile with TypeScript 7. Code that calls the compiler API imports `typescript6`, and `eslint-plugin` and `apps/docs` stay on 6.
+- **Lefthook** installs the hooks on `bun install`: `pre-commit` formats and lints staged files, `commit-msg` removes AI co-author trailers and runs commitlint, `pre-push` runs `bun run check`. If `bun install` fails on `core.hooksPath`, the checkout still has husky: run `git config --unset core.hooksPath && bun install` once.
 
-Root scripts fan out:
+## Commands
 
-```
-bun typecheck   # bun run --filter '@onrails/*' typecheck
-bun test        # bun run --filter '@onrails/*' test
-bun lint        # biome check . --error-on-warnings
-bun format      # biome format --write .
-bun check       # lint + typecheck + test
-```
+- `bun run check`: the only gate. CI and the pre-push hook run it. It covers build, lint, typecheck, tests, docs snippets and packaging.
+- `bun run lint:fix`, `bun run typecheck`, `bun run test`, `bun run build`: one part at a time.
+- `bun run check:packaging`: needs a build. It packs each package as a release does, then loads every entry point in Node.
+- `bun run check:loc`: no source or test file over 500 lines. Split by responsibility, do not raise the cap.
+- `bun run check:examples`, `bun run check:docs`: compile each JSDoc `@example`, and each `ts` block in `RECIPES.md`, against the source.
+- `bun run docs`: the docs site, in dev mode. `bun run docs:generate` writes the API pages again after a public type or its JSDoc changes.
+- One test file: `bun test packages/result/test/result.spec.ts`.
+- `bun run bench` needs a build. `bun run bench:md` writes `packages/bench/RESULTS.md` again.
 
 ## Quality bar
 
-Code-review blockers, not preferences:
+- No `any` outside specs. No non-null assertion.
+- No `@ts-expect-error` and no `as unknown as` without a comment that names the reason.
+- Never skip a hook, and never weaken a test, a lint rule or a check to get green.
+- No new runtime dependency without discussion.
+- No `throw` in business logic. Wrap third-party throws at the boundary with `trySync` / `tryAsync`.
+- No `Promise<Result<…>>` in a public signature: return `ResultAsync<T, E>`.
+- No new export and no change to the published surface without an issue first.
 
-- No `any`. Biome enforces `noExplicitAny: error` (off in `*.spec.ts`).
-- No `as unknown as` without an inline comment naming the constraint that makes it safe.
-- No `@ts-ignore` / `@ts-expect-error` without an inline comment naming the bug or upstream issue.
-- No `throw` in business logic. Wrap third-party throws at boundaries with `trySync` / `tryAsync`.
-- No `Promise<Result<…>>` in public signatures — return `ResultAsync<T, E>`. Enforced for consumers by `@onrails/eslint-plugin` and `@onrails/biome-plugin`.
-- No new runtime dependencies without discussion.
-- No AI attribution, co-author footers, "Generated by" comments, or emoji in commits, PRs, or code. The commit-msg hook strips `Co-authored-by` lines for AI tools. Do not commit `.claude/` or `.cursor/` (gitignored).
+## Commits
+
+Conventional Commits, and the scope is required: a folder name in `packages/`, or `repo`, `deps`, `ci`, `docs`, `release`. Imperative subject, 50 characters or less. The body says why, when that is not obvious. No AI attribution, no emoji.
+
+```
+fix(codemod): handle dynamic import() expressions
+```
+
+## Tests
+
+- **Runtime**: `bun:test`, `*.spec.ts` in `packages/<pkg>/test/`. Scripts keep their spec next to them.
+- **Compile-time**: `ts-expect` (`expectType` + `TypeEqual`), in `test/types.spec.ts`. Every test file must be in the `include` of a `tsconfig.json`: `bun test` does not typecheck, so a file that is left out ships broken assertions.
+- **Property-based** (`fast-check`): the default for laws, invariants and round trips. Reuse the arbitraries of the package (`test/helpers/arbitraries.ts`).
+- **Table-style** (`it.each`): the default for closed, enumerable branches. One row per case, with a `label`.
+- **Plain `it`**: one-off scenarios and regression tests.
+- No mocks for our own functions: the library has no IO to stub.
+
+## PRs
+
+- One package per PR where possible. Behavior changes need tests.
+- A change to the neverthrow shim extends [`neverthrow-conformance.spec.ts`](packages/result/test/neverthrow-conformance.spec.ts).
+- The required check is "Typecheck, lint, test".
+
+## Releases
+
+- [release-please](https://github.com/googleapis/release-please-action) opens a release PR when a `feat` or `fix` reaches `main`. A merge of that PR publishes each new version with OIDC and provenance. Do not change versions by hand.
+- **It reads a squash commit by its header, which is the PR title.** A PR with a `feat` inside but a `chore` title ships nothing. Give every PR the highest releasable type that it contains.
+- Retry a failed publish with `gh workflow run release.yml`: it publishes every version that is not on npm.
+- Local fallback, without provenance: `bun run release:all` on a clean `main`, after `npm login` (`-- --otp=<code>`, `-- --dry-run`).
 
 ## Type + error model
 
@@ -74,41 +91,6 @@ Use these terms; avoid the listed synonyms.
 
 Worked example: parser on malformed input → `Result` with expected failure (caller needs diagnostic info). Cache miss → `Maybe` (expected absence). Third-party throw inside `JSON.parse` → defect until wrapped by `trySync` at the boundary.
 
-## Commits
+## Agent skills
 
-Conventional Commits with a scope from ([`commitlint.config.cjs`](commitlint.config.cjs)):
-
-```
-result | maybe | pattern | codemod | eslint-plugin | biome-plugin | repo | deps | ci | docs
-```
-
-```
-feat(result): add variadic pipe and dual-form transforms
-fix(codemod): handle dynamic import() expressions
-docs(repo): trim AGENTS.md
-```
-
-Subject ≤ 50 chars. Body explains _why_ when non-obvious. No `body-max-line-length` cap.
-
-## Tests
-
-- **Runtime**: `bun:test`. `*.spec.ts` under `packages/<pkg>/test/`.
-- **Compile-time**: `ts-expect` (`expectType` + `TypeEqual`). Per-package `test/types.spec.ts`. Every test file must be in `tsconfig.json` `include` — `bun test` transpiles without type-checking, so excluded tests silently ship broken assertions.
-- **Property-based** (`fast-check`): default for algebraic laws, invariants, round-trips. Build per-package arbitraries (e.g. `arbResult`) and reuse.
-- **Table-style** (`it.each` / `describe.each`): default for closed enumerable branches. One row per case with a `label` field, single-assertion body.
-- **Plain `it`**: one-off scenarios, integration cases that don't generalise, regression tests for specific bug fixes.
-- **No mocks for the lib's own functions** — the library has no IO to stub.
-- **`*.spec.ts` opts out of `noExplicitAny`** ([`biome.json`](biome.json)). Use sparingly; production stays clean.
-
-## PRs
-
-- One package per PR where possible.
-- Behavior changes need tests.
-- Compat changes extend [`packages/result/test/neverthrow-conformance.spec.ts`](packages/result/test/neverthrow-conformance.spec.ts).
-- Open an issue before adding exports or changing the published surface.
-
-## Releases
-
-Automated by [release-please](https://github.com/googleapis/release-please-action). A `feat`/`fix` on `main` opens a per-package release PR; merging publishes each new version: `bun pm pack`, then `npm publish` through npm trusted publishing (OIDC, no token) with provenance. To retry a failed publish, run the Release workflow manually (`gh workflow run release.yml`); it publishes every version not yet on npm. Local fallback (no provenance): `bun run release:all` on a clean, up-to-date `main` after `npm login` (`-- --otp=<code>` for 2FA, `-- --dry-run` to rehearse). Do not bump versions manually.
-
-**Squash merges classify on the PR title, not the commits.** release-please reads only the squash commit header (= the PR title), so a PR whose body carries a `feat`/`fix` but is _titled_ `chore` ships nothing. Title every PR with the highest releasable type it contains (a `feat(maybe)` inside → title it `feat(maybe): …`), or the release is silently skipped.
+`packages/result/skills/` ships in `@onrails/result`: `result-composition` (dual-form transforms, `pipe`, `flow`) and `railway-do-notation` (the `Railway` builder). Change them with the API they describe. `check-skills.yml` validates them, and the [README](README.md#agent-skills) says how a consumer loads them.
