@@ -6,4 +6,6 @@ import { type SnippetId, snippets } from "@/lib/snippets.generated";
  * The source lives in `@onrails/examples` as a real, type-checked, unit-tested
  * module — so what's shown is guaranteed to compile against the published API.
  */
-export const Snippet = ({ id }: { id: SnippetId }) => <TwoslashSnippet code={snippets[id].twoslash} />;
+export const Snippet = ({ id }: { id: SnippetId }) => (
+  <TwoslashSnippet code={snippets[id].twoslash} />
+);

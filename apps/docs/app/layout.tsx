@@ -1,9 +1,9 @@
-import './global.css';
-import { Inter } from 'next/font/google';
-import { Provider } from '@/components/provider';
+import "./global.css";
+import { Inter } from "next/font/google";
+import { Provider } from "@/components/provider";
 
 const inter = Inter({
-  subsets: ['latin'],
+  subsets: ["latin"],
 });
 
 export default function Layout({ children }: { children: React.ReactNode }) {

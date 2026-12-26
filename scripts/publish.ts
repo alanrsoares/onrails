@@ -72,11 +72,13 @@ const problem = await gitProblem();
 if (problem && !dryRun) fail(problem);
 if (problem) console.warn(`release: ${problem} (ignored for --dry-run)`);
 else {
-  if ((await $`git pull --ff-only`.cwd(ROOT).nothrow().quiet()).exitCode !== 0) fail("git pull --ff-only failed");
+  if ((await $`git pull --ff-only`.cwd(ROOT).nothrow().quiet()).exitCode !== 0)
+    fail("git pull --ff-only failed");
   // Publish only what is on origin: unpushed commits would ship under a pending version.
   if ((await $`git rev-list @{u}..HEAD`.cwd(ROOT).text()).trim()) fail("main has unpushed commits");
 }
-if ((await $`npm whoami`.nothrow().quiet()).exitCode !== 0) fail("not logged in to npm: run npm login");
+if ((await $`npm whoami`.nothrow().quiet()).exitCode !== 0)
+  fail("not logged in to npm: run npm login");
 
 // Only E404 means "not published"; any other npm error (network, auth) stops the run.
 const isPublished = async (p: Pkg): Promise<boolean> => {
@@ -108,7 +110,9 @@ for (const p of pending) {
   let tarball: string;
   try {
     tarball = (
-      await $`bun pm pack --destination ${packDir} --quiet`.cwd(join(ROOT, "packages", p.dir)).text()
+      await $`bun pm pack --destination ${packDir} --quiet`
+        .cwd(join(ROOT, "packages", p.dir))
+        .text()
     ).trim();
   } finally {
     writeFileSync(pkgJson, original);
@@ -117,7 +121,14 @@ for (const p of pending) {
   console.log(`+ ${p.name}@${p.version}${dryRun ? " (dry run)" : ""}`);
   // Inherit the terminal: npm only offers its 2FA browser login on a TTY.
   const res = Bun.spawnSync(
-    ["npm", "publish", join(packDir, tarball.split("/").pop() ?? tarball), "--access", "public", ...flags],
+    [
+      "npm",
+      "publish",
+      join(packDir, tarball.split("/").pop() ?? tarball),
+      "--access",
+      "public",
+      ...flags,
+    ],
     { stdio: ["inherit", "inherit", "inherit"] },
   );
   if (res.exitCode !== 0) fail(`publish failed for ${p.name}@${p.version}; fix it and rerun`);

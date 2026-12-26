@@ -2,15 +2,15 @@
 
 Tagged `Result` / `ResultAsync` + railway-oriented utilities for TypeScript. Pure tagged unions, neverthrow-shaped compat shim, FL-friendly. Bun-first.
 
-| Package | npm | Description |
-|---|---|---|
-| [`@onrails/result`](./packages/result) | [![npm](https://img.shields.io/npm/v/%40onrails%2Fresult.svg)](https://www.npmjs.com/package/@onrails/result) | Core `Result` / `ResultAsync` + neverthrow compat shim |
-| [`@onrails/maybe`](./packages/maybe) | [![npm](https://img.shields.io/npm/v/%40onrails%2Fmaybe.svg)](https://www.npmjs.com/package/@onrails/maybe) | Tagged `Maybe` for expected absence + `Result` interop |
-| [`@onrails/pattern`](./packages/pattern) | [![npm](https://img.shields.io/npm/v/%40onrails%2Fpattern.svg)](https://www.npmjs.com/package/@onrails/pattern) | Exhaustive matching for owned unions (ts-pattern-shaped, lighter) |
-| [`@onrails/codemod`](./packages/codemod) | [![npm](https://img.shields.io/npm/v/%40onrails%2Fcodemod.svg)](https://www.npmjs.com/package/@onrails/codemod) | Bun script: migrate `neverthrow` imports + `package.json` deps to `@onrails/result/compat/neverthrow` |
-| [`@onrails/eslint-plugin`](./packages/eslint-plugin) | [![npm](https://img.shields.io/npm/v/%40onrails%2Feslint-plugin.svg)](https://www.npmjs.com/package/@onrails/eslint-plugin) | ESLint rules for `@onrails/result` boundaries — flags `Promise<Result<…>>` + `_unsafeUnwrap*` |
-| [`@onrails/biome-plugin`](./packages/biome-plugin) | [![npm](https://img.shields.io/npm/v/%40onrails%2Fbiome-plugin.svg)](https://www.npmjs.com/package/@onrails/biome-plugin) | GritQL plugin: same boundary rules for Biome users |
-| [`@onrails/twoslash`](./packages/twoslash) | [![npm](https://img.shields.io/npm/v/%40onrails%2Ftwoslash.svg)](https://www.npmjs.com/package/@onrails/twoslash) | Extract `#region` snippets from tested source into display + twoslash forms for docs |
+| Package                                              | npm                                                                                                                         | Description                                                                                           |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| [`@onrails/result`](./packages/result)               | [![npm](https://img.shields.io/npm/v/%40onrails%2Fresult.svg)](https://www.npmjs.com/package/@onrails/result)               | Core `Result` / `ResultAsync` + neverthrow compat shim                                                |
+| [`@onrails/maybe`](./packages/maybe)                 | [![npm](https://img.shields.io/npm/v/%40onrails%2Fmaybe.svg)](https://www.npmjs.com/package/@onrails/maybe)                 | Tagged `Maybe` for expected absence + `Result` interop                                                |
+| [`@onrails/pattern`](./packages/pattern)             | [![npm](https://img.shields.io/npm/v/%40onrails%2Fpattern.svg)](https://www.npmjs.com/package/@onrails/pattern)             | Exhaustive matching for owned unions (ts-pattern-shaped, lighter)                                     |
+| [`@onrails/codemod`](./packages/codemod)             | [![npm](https://img.shields.io/npm/v/%40onrails%2Fcodemod.svg)](https://www.npmjs.com/package/@onrails/codemod)             | Bun script: migrate `neverthrow` imports + `package.json` deps to `@onrails/result/compat/neverthrow` |
+| [`@onrails/eslint-plugin`](./packages/eslint-plugin) | [![npm](https://img.shields.io/npm/v/%40onrails%2Feslint-plugin.svg)](https://www.npmjs.com/package/@onrails/eslint-plugin) | ESLint rules for `@onrails/result` boundaries — flags `Promise<Result<…>>` + `_unsafeUnwrap*`         |
+| [`@onrails/biome-plugin`](./packages/biome-plugin)   | [![npm](https://img.shields.io/npm/v/%40onrails%2Fbiome-plugin.svg)](https://www.npmjs.com/package/@onrails/biome-plugin)   | GritQL plugin: same boundary rules for Biome users                                                    |
+| [`@onrails/twoslash`](./packages/twoslash)           | [![npm](https://img.shields.io/npm/v/%40onrails%2Ftwoslash.svg)](https://www.npmjs.com/package/@onrails/twoslash)           | Extract `#region` snippets from tested source into display + twoslash forms for docs                  |
 
 [![Docs](https://img.shields.io/badge/docs-online-blue)](https://alanrsoares.github.io/onrails/)
 [![CI](https://github.com/alanrsoares/onrails/actions/workflows/ci.yml/badge.svg)](https://github.com/alanrsoares/onrails/actions/workflows/ci.yml)
@@ -56,7 +56,7 @@ const fetchUser = fromAsync(async () => {
   return res.ok ? ok(await res.json()) : err({ kind: "http", status: res.status });
 });
 
-const r = await fetchUser();   // bare tagged Result
+const r = await fetchUser(); // bare tagged Result
 if (isOk(r)) console.log(r.value);
 ```
 
@@ -74,12 +74,12 @@ Microbenchmarks vs `neverthrow` / `ts-pattern` (runtime + fair import-graph mini
 
 To keep codebases readable and consistent, follow the four-tier guideline when choosing how to compose operations:
 
-| Tier | Use Case | Recommended Pattern |
-| ---- | -------- | ------------------- |
-| **1** | 1–2 steps, linear | direct data-first calls or method chains |
-| **2** | 3+ steps, linear | `pipe` or `flow` |
-| **3** | branchy, value reused | `tryGen` escape hatch |
-| **4** | 4+ named steps, mixed IO | `Railway` builder |
+| Tier  | Use Case                 | Recommended Pattern                      |
+| ----- | ------------------------ | ---------------------------------------- |
+| **1** | 1–2 steps, linear        | direct data-first calls or method chains |
+| **2** | 3+ steps, linear         | `pipe` or `flow`                         |
+| **3** | branchy, value reused    | `tryGen` escape hatch                    |
+| **4** | 4+ named steps, mixed IO | `Railway` builder                        |
 
 For dot-style chains, call the methods on the carrier: `r.map(f).match(onOk, onErr)`. The `/fluent` subpaths are deprecated and are removed in the next major; `onrails-codemod <dir> --fluent` rewrites `fluent(r).map(f).toResult()` to `r.map(f)`. For examples illustrating Tier 1-4 usage patterns, see [`packages/result/RECIPES.md`](./packages/result/RECIPES.md).
 

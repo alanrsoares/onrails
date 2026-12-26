@@ -13,10 +13,8 @@ const REPO_ROOT = resolve(import.meta.dirname, "../../..");
 
 // Rewrite `../../<pkg>/src/<rest>.js` -> `@onrails/<pkg>[/rest]`.
 const rewriteOnrailsImport = (line: string): string =>
-  line.replace(
-    /from "(?:\.\.\/)+([\w-]+)\/src\/(.+?)\.js"/,
-    (_m, pkg: string, rest: string) =>
-      rest === "index" ? `from "@onrails/${pkg}"` : `from "@onrails/${pkg}/${rest}"`,
+  line.replace(/from "(?:\.\.\/)+([\w-]+)\/src\/(.+?)\.js"/, (_m, pkg: string, rest: string) =>
+    rest === "index" ? `from "@onrails/${pkg}"` : `from "@onrails/${pkg}/${rest}"`,
   );
 
 const { count, outFile, skipped } = await extractSnippets({

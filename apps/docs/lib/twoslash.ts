@@ -25,7 +25,8 @@ const repoRoot = resolve(process.cwd(), "../..");
  * `rendererRich.processHoverDocs`, so fumadocs' own markdown/code rendering
  * stays intact — it just runs on the cleaned-up string.
  */
-export const processHoverDocs = (docs: string): string => docs
+export const processHoverDocs = (docs: string): string =>
+  docs
     .replace(
       /[ \t]*\n*[ \t]*\{@link\s+([^}]*?)\s*\}[ \t]*\n*[ \t]*/g,
       (_match, name: string) => ` \`${name.trim()}\` `,

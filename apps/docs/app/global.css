@@ -1,15 +1,16 @@
-@import 'tailwindcss';
-@import 'fumadocs-ui/css/neutral.css';
-@import 'fumadocs-ui/css/preset.css';
-@import 'fumadocs-twoslash/twoslash.css';
+@import "tailwindcss";
+@import "fumadocs-ui/css/neutral.css";
+@import "fumadocs-ui/css/preset.css";
+@import "fumadocs-twoslash/twoslash.css";
 
 html {
   scrollbar-gutter: stable;
 }
 
 html > body[data-scroll-locked] {
+  /* biome-ignore lint/complexity/noImportantStyles: react-remove-scroll-bar sets the margin with !important. */
   margin-right: 0px !important;
-  --removed-body-scroll-bar-size: 0px !important;
+  --removed-body-scroll-bar-size: 0px;
 }
 
 /* Twoslash hover popup: fumadocs' default lays each tsdoc tag out as a row

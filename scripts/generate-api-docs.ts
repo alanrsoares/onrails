@@ -7,7 +7,7 @@
  * (the source has no `@category` tags, so categories are derived by name), and
  * how `{@link}` targets resolve across the three packages.
  */
-import { generateApiDocs, slugify, type ExportsByPackage, type SymbolKind } from "@onrails/docgen";
+import { type ExportsByPackage, generateApiDocs, slugify } from "@onrails/docgen";
 import { isErr } from "@onrails/result";
 import ts from "typescript6";
 
@@ -57,7 +57,11 @@ const defaultCategory: Record<string, string> = Object.fromEntries(
   ]),
 );
 
-const categorize = (name: string, packageName: string, tags: readonly ts.JSDocTagInfo[]): string => {
+const categorize = (
+  name: string,
+  packageName: string,
+  tags: readonly ts.JSDocTagInfo[],
+): string => {
   const explicit = tags.find((t) => t.name === "category");
   if (explicit) return ts.displayPartsToString(explicit.text).trim();
   // result's ResultAsync.* members categorize by prefix, not by listed name.

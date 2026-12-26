@@ -49,21 +49,21 @@ Runtime still throws if a value slips through (e.g. unsound cast on input).
 
 ## Exports
 
-| Subpath | Purpose |
-|---------|---------|
-| `@onrails/pattern` | `match`, `when`, `assertNever`, `MatchBuilder`, `Pattern`, `Narrow`, `NarrowUnion`, `RemainingCases`, `IsExhaustive`, `NonExhaustiveError` |
-| `@onrails/pattern/tag` | `matchTag` for `_tag` dispatch |
+| Subpath                | Purpose                                                                                                                                    |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `@onrails/pattern`     | `match`, `when`, `assertNever`, `MatchBuilder`, `Pattern`, `Narrow`, `NarrowUnion`, `RemainingCases`, `IsExhaustive`, `NonExhaustiveError` |
+| `@onrails/pattern/tag` | `matchTag` for `_tag` dispatch                                                                                                             |
 
 ## Migration from ts-pattern
 
-| ts-pattern | @onrails/pattern |
-|------------|------------------|
-| `match(x).with({ type: "a" }, fn).exhaustive()` | Same |
-| `match(x).with("a", fn).exhaustive()` | Same (primitive / literal union) |
-| `match(x).with(p1, p2, fn)` (multi-pattern) | `.withOneOf([p1, p2], fn)` or `.withEither(p1, p2, fn)` |
-| `P.when(fn)` | `when(fn)` (preserves type-predicate narrowing) |
-| `match(x).returnType<R>()` | Same |
-| `P._` / nested selects | Not v1 — keep ts-pattern or refactor to `matchTag` |
+| ts-pattern                                      | @onrails/pattern                                        |
+| ----------------------------------------------- | ------------------------------------------------------- |
+| `match(x).with({ type: "a" }, fn).exhaustive()` | Same                                                    |
+| `match(x).with("a", fn).exhaustive()`           | Same (primitive / literal union)                        |
+| `match(x).with(p1, p2, fn)` (multi-pattern)     | `.withOneOf([p1, p2], fn)` or `.withEither(p1, p2, fn)` |
+| `P.when(fn)`                                    | `when(fn)` (preserves type-predicate narrowing)         |
+| `match(x).returnType<R>()`                      | Same                                                    |
+| `P._` / nested selects                          | Not v1 — keep ts-pattern or refactor to `matchTag`      |
 
 ## Multi-pattern
 

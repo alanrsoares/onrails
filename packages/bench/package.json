@@ -12,8 +12,8 @@
     "check": "bun typecheck"
   },
   "dependencies": {
-    "@onrails/pattern": "workspace:*",
-    "@onrails/result": "workspace:*"
+    "@onrails/pattern": "workspace:^",
+    "@onrails/result": "workspace:^"
   },
   "devDependencies": {
     "mitata": "1.0.34",

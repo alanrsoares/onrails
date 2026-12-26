@@ -44,7 +44,7 @@
     "./rules/carrier-sinks-need-from.grit": "./rules/carrier-sinks-need-from.grit"
   },
   "scripts": {
-    "typecheck": "echo 'noop (grit files only)'",
+    "typecheck": "tsc --noEmit",
     "test": "bun test",
     "check": "bun test"
   },

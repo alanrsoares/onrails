@@ -40,11 +40,11 @@ generateApiDocs(
 
 ### Options
 
-| Option | Default | Purpose |
-| --- | --- | --- |
-| `categorize` | reads `@category`, else `"Core"` | symbol → category |
-| `categoryOrder` | alphabetical | preferred category order per package |
-| `resolveLink` | local anchor → sibling page → local | resolve `{@link X}` targets |
+| Option          | Default                             | Purpose                              |
+| --------------- | ----------------------------------- | ------------------------------------ |
+| `categorize`    | reads `@category`, else `"Core"`    | symbol → category                    |
+| `categoryOrder` | alphabetical                        | preferred category order per package |
+| `resolveLink`   | local anchor → sibling page → local | resolve `{@link X}` targets          |
 
 The default renderer emits Fumadocs-flavored MDX with Tailwind-styled badges.
 
@@ -58,16 +58,13 @@ caller's (see `scripts/check-api-examples.ts`).
 ```ts
 import { checkExamples } from "@onrails/docgen";
 
-const report = checkExamples(
-  [{ entry: "packages/result/src/index.ts", name: "@onrails/result" }],
-  {
-    baseUrl: process.cwd(),
-    paths: {
-      "@onrails/result": ["packages/result/src/index.ts"],
-      "@onrails/result/*": ["packages/result/src/*"],
-    },
+const report = checkExamples([{ entry: "packages/result/src/index.ts", name: "@onrails/result" }], {
+  baseUrl: process.cwd(),
+  paths: {
+    "@onrails/result": ["packages/result/src/index.ts"],
+    "@onrails/result/*": ["packages/result/src/*"],
   },
-);
+});
 ```
 
 ## Develop

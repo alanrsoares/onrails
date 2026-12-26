@@ -2,48 +2,40 @@
 
 Thanks for your interest. The repo is small; the rules are simple.
 
-## Toolchain
-
-- **Bun ≥ 1.3.9** is required (`bun install`, `bun test`, `bun run`).
-- All packages publish as **ESM-only**, ship `.ts` sources, target **Node ≥ 18** / **Bun ≥ 1.0** consumers.
-- **Biome** handles lint + format. Run `bun run lint:fix` before pushing.
-
 ## Setup
 
+Install the Bun version that `packageManager` in [`package.json`](./package.json) names (the minimum is 1.3.9), then:
+
 ```bash
-bun install
-bun run check   # typecheck + lint + tests
+bun install      # also installs the Lefthook git hooks
+bun run check    # build, lint, typecheck, tests and packaging
 ```
 
-`bun install` installs Husky hooks via the `prepare` script. The `pre-commit` hook runs lint+typecheck; `commit-msg` enforces [Conventional Commits](https://www.conventionalcommits.org).
+`bun run check` is the only gate: CI and the pre-push hook run it too. `bun run lint:fix` corrects format and lint findings.
+
+The library packages ship ESM and CommonJS builds for **Node ≥ 18**. `@onrails/codemod` ships its TypeScript source and needs **Bun ≥ 1.0**.
 
 ## Commit format
 
-Conventional Commits with a **scope** matching the package or area:
+[Conventional Commits](https://www.conventionalcommits.org) with a **scope**: a folder name in `packages/`, or `repo`, `deps`, `ci`, `docs`, `release`. The commit-msg hook enforces it ([`commitlint.config.mjs`](./commitlint.config.mjs)).
 
 ```
 feat(result): widen andThen to accept Result | ResultAsync returns
 fix(codemod): handle dynamic import() expressions
 docs(repo): add SECURITY.md
-chore(ci): bump setup-bun to v2
 ```
 
-Valid scopes: `result`, `codemod`, `eslint-plugin`, `repo`, `deps`, `ci`, `docs`. See [`commitlint.config.cjs`](./commitlint.config.cjs).
-
-Do not add `Co-authored-by` footers for AI tools (Cursor, Copilot, Claude, etc.). The commit-msg hook strips them if an IDE injects them.
-
-## Releases
-
-Releases are automated by [release-please](https://github.com/googleapis/release-please-action). When `main` receives a feat/fix commit for a package, release-please opens a release PR for that package. Merging the PR creates the GitHub release and publishes the new versions to npm through trusted publishing (OIDC), with provenance. A failed publish can be retried with `gh workflow run release.yml`, or published from a maintainer's machine with `bun run release:all` (no provenance).
-
-`.release-please-manifest.json` and each `packages/*/package.json` version must stay aligned with what is already on npm — do not use `release-as` after the initial publish. Stale release PRs (duplicate `0.1.0` changelog sections) should be closed; the next push to `main` opens a fresh one.
+Do not add `Co-authored-by` footers for AI tools (Cursor, Copilot, Claude, etc.). The hook removes them if an IDE adds them.
 
 ## Pull requests
 
 - One package per PR, ideally.
-- Add or update tests for behavior changes; `@onrails/result` has `bun:test` specs under `packages/result/test/`.
+- Add or update tests for behavior changes.
 - For shim/compat changes, add or extend a case in `packages/result/test/neverthrow-conformance.spec.ts`.
+- Open an issue before large API changes. The published surface is small; please don't add new exports without a discussion.
 
-## Discussion
+## Releases
 
-Open an issue before large API changes. The published surface is small; please don't add new exports without a discussion.
+Releases are automated: see [AGENTS.md](./AGENTS.md#releases). Do not change package versions by hand.
+
+`.release-please-manifest.json` and each `packages/*/package.json` version must match what is on npm. Close a stale release PR; the next push to `main` opens a fresh one.

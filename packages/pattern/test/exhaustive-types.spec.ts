@@ -5,9 +5,7 @@ import { match } from "../src/match.js";
 import { when } from "../src/when.js";
 
 type Event =
-  | { type: "message"; content: string }
-  | { type: "error"; message: string }
-  | { type: "done" };
+  { type: "message"; content: string } | { type: "error"; message: string } | { type: "done" };
 
 type Provider = "ollama" | "openrouter";
 

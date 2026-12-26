@@ -58,14 +58,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: result,        path: packages/result,        build: true  }
-          - { name: maybe,         path: packages/maybe,         build: true  }
-          - { name: pattern,       path: packages/pattern,       build: true  }
-          - { name: codemod,       path: packages/codemod,       build: false }
+          - { name: result, path: packages/result, build: true }
+          - { name: maybe, path: packages/maybe, build: true }
+          - { name: pattern, path: packages/pattern, build: true }
+          - { name: codemod, path: packages/codemod, build: false }
           - { name: eslint-plugin, path: packages/eslint-plugin, build: false }
-          - { name: biome-plugin,  path: packages/biome-plugin,  build: false }
-          - { name: twoslash,      path: packages/twoslash,      build: true  }
-          - { name: docgen,        path: packages/docgen,        build: true  }
+          - { name: biome-plugin, path: packages/biome-plugin, build: false }
+          - { name: twoslash, path: packages/twoslash, build: true }
+          - { name: docgen, path: packages/docgen, build: true }
     steps:
       - uses: actions/checkout@v4
       # Gate on npm, not on release-please output: publishing is then

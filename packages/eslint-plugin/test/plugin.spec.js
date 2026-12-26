@@ -23,7 +23,11 @@ describe("plugin entry", () => {
       { files: ["**/*.ts"], languageOptions: { parser: tsParser } },
       plugin.configs.recommended,
     ];
-    const messages = new Linter().verify("type X = Promise<Result<number, Error>>;", config, "a.ts");
+    const messages = new Linter().verify(
+      "type X = Promise<Result<number, Error>>;",
+      config,
+      "a.ts",
+    );
     expect(messages.map((m) => m.ruleId)).toEqual(["@onrails/result/no-promise-result"]);
   });
 });

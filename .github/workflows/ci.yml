@@ -3,45 +3,44 @@ name: CI
 on:
   push:
     branches: [main]
-  # GitHub holds this run on release-please PRs (action_required): approve it by hand.
+  # No branch filter: stacked PRs get checks too. GitHub holds the run on the
+  # release PR (action_required), so approve that one by hand.
   pull_request:
-    branches: [main]
 
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   check:
+    # Branch protection requires this exact name.
     name: Typecheck, lint, test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2 # reads packageManager in package.json
+      - uses: actions/setup-node@v7
         with:
-          bun-version: latest
-      - name: Install
-        run: bun install --frozen-lockfile
-      - name: Check
-        run: bun run check
+          node-version: 24
+      - run: bun install --frozen-lockfile
+      - run: bun run check
 
   bench:
     name: Bench smoke
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
-      - name: Install
-        run: bun install --frozen-lockfile
-      - name: Build
-        run: bun run build
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2 # reads packageManager in package.json
+      - run: bun install --frozen-lockfile
+      - run: bun run build
       - name: Bench (soft smoke)
         run: bun run bench -- --ci
       - name: Upload bench JSON
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: bench-results
           path: packages/bench/results/*.json

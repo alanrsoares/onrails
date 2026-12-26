@@ -76,12 +76,12 @@ bun test
 `--literals` rewrites hand-built carrier literals to constructor calls, so the
 code keeps working if carriers ever stop being plain objects:
 
-| Before | After |
-|---|---|
-| `{ _tag: "Ok", value: x }` | `ok(x)` |
-| `{ _tag: "Err", error: e }` | `err(e)` |
+| Before                       | After                        |
+| ---------------------------- | ---------------------------- |
+| `{ _tag: "Ok", value: x }`   | `ok(x)`                      |
+| `{ _tag: "Err", error: e }`  | `err(e)`                     |
 | `{ _tag: "Some", value: x }` | `some(x)` (`@onrails/maybe`) |
-| `{ _tag: "None" }` | `none()` (`@onrails/maybe`) |
+| `{ _tag: "None" }`           | `none()` (`@onrails/maybe`)  |
 
 Only exact shapes are touched. Literals with extra keys, spreads, computed keys
 or a non-literal `_tag` are left alone, as are files that already bind `ok`,
@@ -138,13 +138,13 @@ MIT
 `@onrails/result/fluent` and `@onrails/maybe/fluent`. Live carriers have the
 same methods, so the wrapper is not needed:
 
-| Before | After |
-|---|---|
-| `fluent(r).map(f).toResult()` | `r.map(f)` |
-| `fluent(m).flatMap(f).toMaybe()` | `m.flatMap(f)` |
+| Before                                | After                         |
+| ------------------------------------- | ----------------------------- |
+| `fluent(r).map(f).toResult()`         | `r.map(f)`                    |
+| `fluent(m).flatMap(f).toMaybe()`      | `m.flatMap(f)`                |
 | `fluent(r).map(f).match(onOk, onErr)` | `r.map(f).match(onOk, onErr)` |
-| `fluent(m).unwrapOr(0)` | `m.unwrapOr(0)` |
-| `fluent(r).map(f).result` | `r.map(f)` |
+| `fluent(m).unwrapOr(0)`               | `m.unwrapOr(0)`               |
+| `fluent(r).map(f).result`             | `r.map(f)`                    |
 
 Aliased imports are followed. The `fluent` import is removed once nothing uses
 it; `type FluentResult` / `FluentMaybe` specifiers stay. A bracket that escapes

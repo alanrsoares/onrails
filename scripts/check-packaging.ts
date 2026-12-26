@@ -1,107 +1,208 @@
 #!/usr/bin/env bun
 /**
- * Packaging guard for the published `@onrails/*` packages. Runs after `build`.
+ * Packaging gate for every publishable package. Runs after `build`.
  *
- * Three failure modes this catches, all of which only surface for consumers:
- *  1. `exports` subpaths and the `tsup` entry list drifting apart.
- *  2. `exports` targets that no build actually emitted.
- *  3. Stale or out-of-tree files inside `dist`, which `files: ["dist"]` ships.
- *
- * `publint` + `attw` then check the manifest/type-resolution surface itself.
+ * It packs each package as a release does, then checks the tarball, not the
+ * source tree: publint, attw, stale files, exports and build entries that do
+ * not match. Last, it installs all tarballs together outside the repo and loads
+ * each JS entry point in Node, as ESM and as CJS.
  */
+import { existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { $ } from "bun";
+import {
+  consumerRanges,
+  type Exports,
+  type Manifest,
+  type Package,
+  pack,
+  publishablePackages,
+  ROOT,
+} from "./workspace";
 
-type ExportEntry = string | { [condition: string]: ExportEntry };
+type Packed = Package & { readonly tarball: string; readonly files: readonly string[] };
 
-type Manifest = {
-  name: string;
-  exports?: Record<string, ExportEntry>;
-  scripts?: Record<string, string>;
+const subpaths = ({ exports, main }: Manifest): Record<string, Exports> => {
+  if (exports === undefined) return main ? { ".": main } : {};
+  if (exports === null || typeof exports === "string") return { ".": exports };
+  return Object.keys(exports).some((key) => key.startsWith("."))
+    ? { ...exports }
+    : { ".": exports };
 };
 
-const PACKAGES = ["docgen", "maybe", "pattern", "result", "twoslash"] as const;
+/** The file that Node loads for one subpath: the first condition that matches wins. */
+const resolveTarget = (entry: Exports, conditions: readonly string[]): string | null => {
+  if (entry === null || typeof entry === "string") return entry;
+  for (const [condition, value] of Object.entries(entry)) {
+    const target = conditions.includes(condition) ? resolveTarget(value, conditions) : null;
+    if (target) return target;
+  }
+  return null;
+};
 
-const failures: string[] = [];
-const fail = (pkg: string, message: string) => failures.push(`${pkg}: ${message}`);
+/** Import specifiers that Node can load. Empty for grit-only, ReScript and Bun-only packages. */
+export const nodeEntries = (manifest: Manifest, system: "import" | "require"): string[] => {
+  if (manifest.engines?.bun && !manifest.engines.node) return [];
+  return Object.entries(subpaths(manifest))
+    .filter(([, entry]) =>
+      /\.[cm]?js$/.test(resolveTarget(entry, ["node", system, "default"]) ?? ""),
+    )
+    .map(([subpath]) => manifest.name + subpath.slice(1));
+};
 
-/** Subpath targets, flattened across the nested conditions of an exports map. */
-const targets = (entry: ExportEntry | undefined): string[] =>
-  entry === undefined
-    ? []
-    : typeof entry === "string"
-      ? [entry]
-      : Object.values(entry).flatMap(targets);
-
-/** `src/fluent.ts` -> `fluent`; the shared key between exports and entries. */
+/** `./dist/api/x.d.ts` and `src/api/x.ts` -> `api/x`: the key that exports and entries share. */
 const moduleKey = (path: string): string =>
-  path
-    .replace(/^\.\//, "")
-    .replace(/^(src|dist)\//, "")
-    .replace(/\.(d\.ts|d\.cts|ts|js|cjs|mjs)$/, "");
+  path.replace(/^(\.\/)?(src|dist)\//, "").replace(/(\.d)?\.[cm]?[jt]sx?$/, "");
 
-const entryKeys = async (dir: string): Promise<Set<string>> => {
-  const config = await Bun.file(`${dir}/tsup.config.ts`).text();
-  const list = config.match(/entry:\s*\[([^\]]*)\]/)?.[1] ?? "";
-  return new Set(
-    [...list.matchAll(/["']([^"']+)["']/g)].map((m) => moduleKey(m[1] as string)),
-  );
+const allTargets = (entry: Exports): string[] => {
+  if (entry === null) return [];
+  return typeof entry === "string" ? [entry] : Object.values(entry).flatMap(allTargets);
 };
 
-for (const pkg of PACKAGES) {
-  const dir = `packages/${pkg}`;
-  const manifest: Manifest = await Bun.file(`${dir}/package.json`).json();
+/** Entries that the bundler builds but that no export reaches. */
+export const unexportedEntries = (manifest: Manifest, entries: readonly string[]): string[] => {
+  const exported = new Set(Object.values(subpaths(manifest)).flatMap(allTargets).map(moduleKey));
+  return entries.filter((entry) => !exported.has(moduleKey(entry)));
+};
 
-  const exported = new Set(targets(manifest.exports).map(moduleKey));
-  const entries = await entryKeys(dir);
+/** Exported files that the bundler does not build. Only an old dist can still hold them. */
+export const unbuiltExports = (manifest: Manifest, entries: readonly string[]): string[] => {
+  if (!entries.length) return [];
+  const built = new Set(entries.map(moduleKey));
+  return Object.values(subpaths(manifest))
+    .flatMap(allTargets)
+    .filter((target) => /^\.\/dist\/.*\.[cm]?js$/.test(target) && !built.has(moduleKey(target)));
+};
 
-  for (const key of exported) {
-    if (!entries.has(key)) fail(manifest.name, `exports "${key}" has no tsup entry`);
+/** From tsup.config.ts, or from the arguments of the build script (tsdown). */
+const bundlerEntries = async ({ dir, manifest }: Package): Promise<string[]> => {
+  const config = join(dir, "tsup.config.ts");
+  if (!existsSync(config)) return manifest.scripts?.build?.match(/\bsrc\/\S+\.tsx?\b/g) ?? [];
+  const { default: options } = await import(config);
+  return Object.values((typeof options === "function" ? options({}) : options).entry ?? {});
+};
+
+export const staleFiles = (files: readonly string[]): string[] =>
+  files.filter((file) => /^package\/dist\/(src|test)\/|\.spec\.[cm]?[jt]sx?$/.test(file));
+
+/** The test install forces every internal dependency to its tarball, so check the range here. */
+export const badInternalRanges = (manifest: Manifest, versions: ReadonlyMap<string, string>) =>
+  Object.entries(consumerRanges(manifest))
+    .filter(([name, range]) => {
+      const version = versions.get(name);
+      return version !== undefined && !Bun.semver.satisfies(version, range);
+    })
+    .map(([name, range]) => `${name}@${range}`);
+
+const packAll = async (packages: readonly Package[], destination: string): Promise<Packed[]> => {
+  const packed: Packed[] = [];
+  // One at a time: a prepack script can rewrite its package.json while it runs.
+  for (const pkg of packages) {
+    const tarball = await pack(pkg, destination);
+    packed.push({
+      dir: pkg.dir,
+      manifest: await $`tar -xzOf ${tarball} package/package.json`.json(),
+      tarball,
+      files: (await $`tar -tzf ${tarball}`.text()).trim().split("\n"),
+    });
   }
-  for (const key of entries) {
-    if (!exported.has(key)) fail(manifest.name, `tsup entry "${key}" is not exported`);
-  }
+  return packed;
+};
 
-  for (const target of targets(manifest.exports)) {
-    if (!(await Bun.file(`${dir}/${target}`).exists())) {
-      fail(manifest.name, `exports target ${target} was not emitted — run build`);
+const checkTarball = async (pkg: Packed, versions: ReadonlyMap<string, string>) => {
+  const bin = join(ROOT, "node_modules/.bin");
+  const forNode = nodeEntries(pkg.manifest, "import").length > 0;
+  const entries = await bundlerEntries(pkg);
+  const tools = await Promise.all([
+    $`${bin}/publint run ${pkg.tarball} --strict`.nothrow().quiet(),
+    // node16: node10 resolution cannot see `exports` subpaths at all.
+    ...(forNode ? [$`${bin}/attw ${pkg.tarball} --profile node16`.nothrow().quiet()] : []),
+  ]);
+  return [
+    ...tools.filter((run) => run.exitCode !== 0).map((run) => `${run.stdout}${run.stderr}`.trim()),
+    // npm matches it with the GitHub repo that publishes, and refuses the release without it.
+    ...(pkg.manifest.repository?.url ? [] : ["has no repository.url"]),
+    ...staleFiles(pkg.files).map((file) => `ships ${file}: stale build output or a test`),
+    ...unexportedEntries(pkg.manifest, entries).map(
+      (entry) => `builds ${entry}, but no export reaches it`,
+    ),
+    ...unbuiltExports(pkg.manifest, entries).map(
+      (target) => `exports ${target}, but no build entry makes it`,
+    ),
+    ...badInternalRanges(pkg.manifest, versions).map(
+      (range) => `needs ${range}, which the version in this repo does not satisfy`,
+    ),
+  ];
+};
+
+const loader = (load: "import" | "require") => `(async () => {
+  for (const id of process.argv.slice(2)) {
+    try { await ${load}(id); } catch (error) {
+      console.log(id + ": " + String(error).split("\\n")[0]);
+      process.exitCode = 1;
     }
   }
+  process.exit();
+})();`;
 
-  for (const stale of ["dist/test", "dist/src"]) {
-    if (await Bun.file(`${dir}/${stale}/index.js`).exists()) {
-      fail(manifest.name, `${stale}/ is inside the published dist — stale build output`);
+/** Installs all tarballs together, with their peers, and loads each entry point in Node. */
+const checkConsumer = async (packed: readonly Packed[], cwd: string): Promise<string[]> => {
+  const tarballs = Object.fromEntries(packed.map((p) => [p.manifest.name, `file:${p.tarball}`]));
+  // Package managers install required peers, but not optional ones.
+  const optionalPeers = packed.flatMap(({ manifest }) =>
+    Object.entries(manifest.peerDependencies ?? {}).filter(
+      ([name]) => manifest.peerDependenciesMeta?.[name]?.optional,
+    ),
+  );
+  mkdirSync(cwd);
+  await Bun.write(
+    join(cwd, "package.json"),
+    JSON.stringify({
+      private: true,
+      dependencies: { ...Object.fromEntries(optionalPeers), ...tarballs },
+      overrides: tarballs,
+    }),
+  );
+  const install = await $`bun install`.cwd(cwd).nothrow().quiet();
+  if (install.exitCode !== 0) return [`install of all tarballs failed:\n${install.stderr}`];
+
+  const runs = [
+    { system: "import", file: "load.mjs" },
+    { system: "require", file: "load.cjs" },
+  ] as const;
+  const failures = await Promise.all(
+    runs.map(async ({ system, file }) => {
+      await Bun.write(join(cwd, file), loader(system));
+      const ids = packed.flatMap(({ manifest }) => nodeEntries(manifest, system));
+      const run = await $`node ${file} ${ids}`.cwd(cwd).nothrow().quiet();
+      return run.exitCode === 0 ? [] : [`${system} in Node failed:\n${run.stdout}${run.stderr}`];
+    }),
+  );
+  return failures.flat();
+};
+
+const main = async (): Promise<number> => {
+  const temporary = mkdtempSync(join(tmpdir(), "check-packaging-"));
+  try {
+    const packed = await packAll(await publishablePackages(), temporary);
+    const versions = new Map(packed.map(({ manifest }) => [manifest.name, manifest.version]));
+    const results = await Promise.all(
+      packed.map(async (pkg) => ({ pkg, problems: await checkTarball(pkg, versions) })),
+    );
+    for (const { pkg, problems } of results) {
+      const entries = nodeEntries(pkg.manifest, "import").length;
+      const note = entries ? `${entries} entry point(s)` : "no JS entry point for Node";
+      console.log(`${problems.length ? "✖" : "✓"} ${pkg.manifest.name}: ${note}`);
+      for (const problem of problems) console.error(problem.replace(/^/gm, "    "));
     }
+    const failures = await checkConsumer(packed, join(temporary, "consumer"));
+    for (const failure of failures) console.error(`✖ ${failure}`);
+    if (!failures.length) console.log("✓ all tarballs install together and load in Node");
+    return failures.length + results.flatMap(({ problems }) => problems).length;
+  } finally {
+    rmSync(temporary, { recursive: true, force: true });
   }
-}
+};
 
-if (failures.length > 0) {
-  console.error(`✖ ${failures.length} packaging problem(s):\n`);
-  for (const failure of failures) console.error(`  ${failure}`);
-  process.exit(1);
-}
-
-console.log(`✓ exports/entries in sync and emitted (${PACKAGES.length} packages)`);
-
-// Root-pinned binaries, so a packaging verdict never shifts under a floating
-// tool version.
-const bin = `${process.cwd()}/node_modules/.bin`;
-
-const verdicts = await Promise.all(
-  PACKAGES.map(async (pkg) => {
-    const cwd = `packages/${pkg}`;
-    const lint = await $`${bin}/publint --strict`.cwd(cwd).nothrow().quiet();
-    // `node16` only: every package declares `engines.node >= 18`, and node10
-    // resolution cannot see `exports` subpaths at all.
-    const types = await $`${bin}/attw --pack --profile node16`.cwd(cwd).nothrow().quiet();
-    return { pkg, runs: [lint, types] };
-  }),
-);
-
-let failed = false;
-for (const { pkg, runs } of verdicts) {
-  for (const run of runs) {
-    console.log(`${pkg}:\n${run.stdout}${run.stderr}`);
-    if (run.exitCode !== 0) failed = true;
-  }
-}
-if (failed) process.exit(1);
+if (import.meta.main) process.exit((await main()) ? 1 : 0);

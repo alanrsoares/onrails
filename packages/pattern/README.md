@@ -45,7 +45,7 @@ const isMsg = (e: Event): e is Extract<Event, { type: "msg" }> => e.type === "ms
 
 const render = (e: Event) =>
   match(e)
-    .with(when(isMsg), (msg) => msg.text)            // `msg` narrowed to { type: "msg"; text: string }
+    .with(when(isMsg), (msg) => msg.text) // `msg` narrowed to { type: "msg"; text: string }
     .otherwise(() => "");
 ```
 
@@ -78,10 +78,10 @@ const show = <T, E>(r: Result<T, E>) =>
 
 ## Subpaths
 
-| Path | Contents |
-|------|----------|
-| `@onrails/pattern` | `match`, `when`, `assertNever`, `MatchBuilder` |
-| `@onrails/pattern/tag` | `matchTag` |
+| Path                   | Contents                                       |
+| ---------------------- | ---------------------------------------------- |
+| `@onrails/pattern`     | `match`, `when`, `assertNever`, `MatchBuilder` |
+| `@onrails/pattern/tag` | `matchTag`                                     |
 
 ## Benchmarks
 

@@ -1,6 +1,6 @@
 import { describe, it } from "bun:test";
-import { RuleTester } from "eslint";
 import tsParser from "@typescript-eslint/parser";
+import { RuleTester } from "eslint";
 import plugin from "../src/index.js";
 
 RuleTester.describe = describe;
@@ -35,9 +35,7 @@ tester.run("no-deprecated-synonyms", rule, {
       errors: [
         {
           messageId: "rename",
-          suggestions: [
-            { messageId: "renameMethod", output: "const x = result.flatMap(fn);" },
-          ],
+          suggestions: [{ messageId: "renameMethod", output: "const x = result.flatMap(fn);" }],
         },
       ],
     },
@@ -46,9 +44,7 @@ tester.run("no-deprecated-synonyms", rule, {
       errors: [
         {
           messageId: "rename",
-          suggestions: [
-            { messageId: "renameMethod", output: "const x = result?.flatMap(fn);" },
-          ],
+          suggestions: [{ messageId: "renameMethod", output: "const x = result?.flatMap(fn);" }],
         },
       ],
     },
