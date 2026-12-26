@@ -99,12 +99,12 @@
       "dependencies": {
         "@onrails/pattern": "workspace:^",
         "@onrails/result": "workspace:^",
+        "typescript6": "npm:typescript@^6.0.3",
       },
       "devDependencies": {
         "@types/bun": "catalog:",
         "tsup": "catalog:",
         "typescript": "catalog:",
-        "typescript6": "catalog:",
       },
       "peerDependencies": {
         "typescript": ">=6",
