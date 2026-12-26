@@ -32,7 +32,7 @@
     "@types/node": "^26.2.0",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.4",
-    "drizzle-orm": "^0.45.2",
+    "drizzle-orm": "^0.45.4",
     "fp-ts": "^2.16.11",
     "fumadocs-twoslash": "^3.3.0",
     "neverthrow": "^8.2.0",
