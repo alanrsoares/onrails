@@ -19,7 +19,7 @@
     "mitata": "1.0.34",
     "neverthrow": "8.2.0",
     "ts-expect": "catalog:",
-    "ts-pattern": "5.9.0",
+    "ts-pattern": "5.9.2",
     "typescript": "catalog:"
   }
 }
