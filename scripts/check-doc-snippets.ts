@@ -74,7 +74,7 @@ const program = ts.createProgram(files, {
 const byFile = new Map<string, ts.Diagnostic[]>();
 for (const d of ts.getPreEmitDiagnostics(program)) {
   const f = d.file?.fileName;
-  if (!f || !f.startsWith(outDir)) continue;
+  if (!f?.startsWith(outDir)) continue;
   byFile.set(f, [...(byFile.get(f) ?? []), d]);
 }
 

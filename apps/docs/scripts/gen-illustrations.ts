@@ -142,50 +142,38 @@ const railway: Spec = {
 };
 
 // ── The four track operators ──────────────────────────────────────────────────
-const panel = (x0: number, op: string, kind: "map" | "flatMap" | "mapErr" | "recover") => {
-  const a = x0 + 16;
-  const b = x0 + 152;
-  const s = x0 + 60;
-  const top = 48;
-  const bot = 112;
-  const rails: Pt[][] = [
-    [[a, top], [b, top]],
-    [[a, bot], [b, bot]],
+type Track = { y: number; color: Seg["color"] };
+const okTrack: Track = { y: 48, color: "ok" };
+const errTrack: Track = { y: 112, color: "err" };
+
+/** `op` acts on the track `on`. If it `switches`, it can also move a value to the other track. */
+const panel = (x0: number, op: string, on: Track, switches: boolean) => {
+  const other = on === okTrack ? errTrack : okTrack;
+  const station: Pt = [x0 + 60, on.y];
+  const landing: Pt = [x0 + 124, other.y];
+  const track = ({ y, color }: Track): Seg => ({ pts: [[x0 + 16, y], [x0 + 152, y]], color });
+  const switched: Route = {
+    start: 2.4,
+    segs: [
+      { pts: [[x0 + 16, on.y], station], color: on.color },
+      { pts: [station, landing, [x0 + 152, other.y]], color: other.color },
+    ],
+  };
+  const routes: Route[] = [
+    { start: 0, segs: [track(on)] },
+    { start: switches ? 4.8 : 2.4, segs: [track(other)] },
+    ...(switches ? [switched] : []),
   ];
-  const routes: Route[] = [];
-  const ok = (start: number): Route => ({ start, segs: [{ pts: [[a, top], [b, top]], color: "ok" }] });
-  const er = (start: number): Route => ({ start, segs: [{ pts: [[a, bot], [b, bot]], color: "err" }] });
-  if (kind === "map") routes.push(ok(0), er(2.4));
-  if (kind === "mapErr") routes.push(er(0), ok(2.4));
-  if (kind === "flatMap") {
-    rails.push([[s, top], [s + 64, bot]]);
-    routes.push(ok(0), er(4.8), {
-      start: 2.4,
-      segs: [
-        { pts: [[a, top], [s, top]], color: "ok" },
-        { pts: [[s, top], [s + 64, bot], [b, bot]], color: "err" },
-      ],
-    });
-  }
-  if (kind === "recover") {
-    rails.push([[s, bot], [s + 64, top]]);
-    routes.push(er(0), ok(4.8), {
-      start: 2.4,
-      segs: [
-        { pts: [[a, bot], [s, bot]], color: "err" },
-        { pts: [[s, bot], [s + 64, top], [b, top]], color: "ok" },
-      ],
-    });
-  }
-  const tickAt: Pt = kind === "mapErr" || kind === "recover" ? [s, bot] : [s, top];
-  return { rails, routes, tick: tickAt, label: { x: x0 + 84, y: 150, text: op } as Label };
+  const label: Label = { x: x0 + 84, y: 150, text: op };
+  const rails = [track(okTrack).pts, track(errTrack).pts, ...(switches ? [[station, landing]] : [])];
+  return { rails, routes, tick: station, label };
 };
 
 const panels = [
-  panel(40, "map", "map"),
-  panel(216, "flatMap", "flatMap"),
-  panel(392, "mapErr", "mapErr"),
-  panel(568, "recover", "recover"),
+  panel(40, "map", okTrack, false),
+  panel(216, "flatMap", okTrack, true),
+  panel(392, "mapErr", errTrack, false),
+  panel(568, "recover", errTrack, true),
 ];
 const operators: Spec = {
   name: "operators",
@@ -214,7 +202,7 @@ const junction = (y0: number): Pt[][] => {
 };
 const combineRow = 40;
 const validateRow = 148;
-const [c1, c2, c3] = lanes(combineRow);
+const [c1, c2] = lanes(combineRow);
 const [v1, v2, v3] = lanes(validateRow);
 const collect: Spec = {
   name: "combine-vs-validate",

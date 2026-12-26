@@ -7,7 +7,7 @@
  * (the source has no `@category` tags, so categories are derived by name), and
  * how `{@link}` targets resolve across the three packages.
  */
-import { generateApiDocs, slugify, type ExportsByPackage, type SymbolKind } from "@onrails/docgen";
+import { type ExportsByPackage, generateApiDocs, slugify } from "@onrails/docgen";
 import { isErr } from "@onrails/result";
 import ts from "typescript6";
 
