@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.5.5](https://github.com/alanrsoares/onrails/compare/result-v0.5.4...result-v0.5.5) (2026-12-24)
+## 0.5.5 ([2026-12-24](https://github.com/alanrsoares/onrails/compare/result-v0.5.4...result-v0.5.5))
 
 
 ### Performance Improvements

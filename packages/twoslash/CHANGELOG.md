@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.1.4](https://github.com/alanrsoares/onrails/compare/twoslash-v0.1.3...twoslash-v0.1.4) (2026-12-25)
+## 0.1.4 ([2026-12-25](https://github.com/alanrsoares/onrails/compare/twoslash-v0.1.3...twoslash-v0.1.4))
 
 
 ### Bug Fixes

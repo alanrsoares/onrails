@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.3.6](https://github.com/alanrsoares/onrails/compare/codemod-v0.3.5...codemod-v0.3.6) (2026-12-25)
+## 0.3.6 ([2026-12-25](https://github.com/alanrsoares/onrails/compare/codemod-v0.3.5...codemod-v0.3.6))
 
 
 ### Features
