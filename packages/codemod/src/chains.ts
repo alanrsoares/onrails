@@ -234,6 +234,7 @@ export function rewriteCompatMethodChainsToNative(src: string, jsx = false): str
         const chained = chainToNative(chain.base, chain.steps);
         if (isSome(chained)) edits.push(spanEdit(node, sf, chained.value));
       }
+      return false;
     },
     jsx,
   );
