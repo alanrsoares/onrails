@@ -54,7 +54,7 @@
     "docs": "bun run --filter '@onrails/docs' dev",
     "docs:build": "bun run --filter '@onrails/docs' build",
     "docs:generate": "bun run scripts/generate-api-docs.ts",
-    "prepare": "husky"
+    "prepare": "lefthook install"
   },
   "overrides": {
     "@types/hast": "^3.0.5",
@@ -70,7 +70,7 @@
     "@onrails/result": "workspace:*",
     "@tanstack/intent": "^0.3.6",
     "@types/bun": "catalog:",
-    "husky": "^9.1.7",
+    "lefthook": "^2.3.3",
     "publint": "0.3.23",
     "tsup": "catalog:",
     "typescript": "catalog:",
