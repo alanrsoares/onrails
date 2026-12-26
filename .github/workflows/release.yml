@@ -35,7 +35,7 @@ jobs:
     if: ${{ needs.release-please.outputs.prs_created == 'true' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ fromJSON(needs.release-please.outputs.pr).headBranchName }}
       - uses: oven-sh/setup-bun@v2
@@ -67,7 +67,7 @@ jobs:
           - { name: twoslash, path: packages/twoslash, build: true }
           - { name: docgen, path: packages/docgen, build: true }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # Gate on npm, not on release-please output: publishing is then
       # idempotent, and a manual run picks up any version that failed before.
       - id: gate
