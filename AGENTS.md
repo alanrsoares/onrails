@@ -22,7 +22,7 @@ Operating rules for human and AI contributors. Repo-local: they override externa
 
 - `bun run check`: the only gate. CI and the pre-push hook run it. It covers build, lint, typecheck, tests, docs snippets and packaging.
 - `bun run lint:fix`, `bun run typecheck`, `bun run test`, `bun run build`: one part at a time. In a fresh clone, build first: `typecheck`, `test`, `docs` and `docs:generate` load `dist`.
-- `bun run check:packaging`: needs a build. It packs each package as a release does, installs it with only what it declares, then loads every entry point in Node.
+- `bun run check:packaging`: needs a build. It packs each package as a release does, installs it with only what it declares, then loads every entry point in Node, and those of `codemod` in Bun.
 - `bun run check:loc`: no source or test file over 500 lines. Split by responsibility, do not raise the cap.
 - `bun run check:examples`, `bun run check:docs`: compile each JSDoc `@example`, and each `ts` block in `RECIPES.md`, against the source.
 - `bun run docs`: the docs site, in dev mode. `bun run docs:generate` writes the API pages again after a public type or its JSDoc changes.
