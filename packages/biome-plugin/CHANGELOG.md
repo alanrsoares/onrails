@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.3
+
+### Patch Changes
+
+- 82f891e: Ship the `LICENSE` file. `files` listed it, but the package did not have it.
+
 ## 0.2.2 ([2026-12-25](https://github.com/alanrsoares/onrails/compare/biome-plugin-v0.2.1...biome-plugin-v0.2.2))
 
 
