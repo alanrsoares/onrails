@@ -41,7 +41,7 @@
     "LICENSE"
   ],
   "peerDependencies": {
-    "eslint": "^10.8.1"
+    "eslint": "^10.17.0"
   },
   "peerDependenciesMeta": {
     "@typescript-eslint/parser": {
@@ -55,7 +55,7 @@
   },
   "devDependencies": {
     "@typescript-eslint/parser": "^8.67.0",
-    "eslint": "^10.8.1",
+    "eslint": "^10.17.0",
     "typescript": "^6.0.3"
   }
 }
