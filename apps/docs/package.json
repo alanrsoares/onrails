@@ -36,7 +36,7 @@
     "fp-ts": "^2.16.11",
     "fumadocs-twoslash": "^4.0.8",
     "neverthrow": "^8.2.0",
-    "postcss": "^8.5.26",
+    "postcss": "^8.5.35",
     "tailwindcss": "^4.3.3",
     "typescript": "^6.0.3",
     "zod": "^4.6.7"
